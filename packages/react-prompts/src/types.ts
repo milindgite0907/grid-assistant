@@ -1,3 +1,6 @@
+import type * as React from 'react';
+import type { PositioningShorthand } from '@fluentui/react-components';
+
 export type PromptParameter = {
   name: string;
   label: string;
@@ -77,12 +80,57 @@ export type RowSummary = {
 
 export type RowSummaryFeedback = 'positive' | 'negative';
 
-export type RowSummaryDialogProps = {
+/** Remembers summaries so reopening a card does not call the AI again. Refresh always bypasses it. */
+export type RowSummaryCache = Map<string, RowSummary>;
+
+export type RowSummaryActions = {
+  /** Copy the summary as Markdown. Default true. */
+  copy?: boolean;
+  /** Regenerate the summary. Default true. */
+  refresh?: boolean;
+  /** Thumbs up/down. Needs `onFeedback` to be useful. Default true. */
+  feedback?: boolean;
+};
+
+/** Options shared by every way of showing a row summary. */
+export type RowSummaryOptions = {
+  /** Called on open and on Refresh. The application owns the AI call; abort the request when `signal` aborts. */
+  loadSummary: (signal: AbortSignal) => Promise<RowSummary>;
+  onFeedback?: (feedback: RowSummaryFeedback, summary: RowSummary) => void;
+  /** Which buttons to show. All are shown by default. */
+  actions?: RowSummaryActions;
+  /** Show the bullet points. Default true. */
+  showHighlights?: boolean;
+  /** Show the "AI-generated" note. Default true. */
+  showDisclaimer?: boolean;
+  /** Use together with `cacheKey`, for example one cache per grid and `${gridId}:${rowId}` as the key. */
+  cache?: RowSummaryCache;
+  cacheKey?: string;
+};
+
+export type RowSummaryDialogProps = RowSummaryOptions & {
   open: boolean;
   /** Names the summarized row, for example "Order order-001". */
   title: string;
-  /** Called on open and on Refresh. The application owns the AI call; abort the request when `signal` aborts. */
-  loadSummary: (signal: AbortSignal) => Promise<RowSummary>;
   onDismiss: () => void;
-  onFeedback?: (feedback: RowSummaryFeedback, summary: RowSummary) => void;
+};
+
+export type RowSummaryHoverCardProps = RowSummaryOptions & {
+  /** Names the summarized row, for example "Order order-001". */
+  title: string;
+  /** A single focusable element, usually a Button, that the card attaches to. */
+  children: React.ReactElement;
+  /**
+   * hover: opens when the pointer rests on the trigger, and on Enter/Space for keyboard users.
+   * click: opens only on click or Enter/Space. Default hover.
+   */
+  trigger?: 'hover' | 'click';
+  /** Pointer must rest this long before the card opens, so sweeping across rows is free. Default 350. */
+  openDelayMs?: number;
+  /** How long the card stays open after the pointer leaves. Default 300. */
+  closeDelayMs?: number;
+  /** Where the card appears relative to the trigger. It flips when space runs out. Default 'before'. */
+  placement?: PositioningShorthand;
+  /** Never open. Use while the row is not summarizable. */
+  disabled?: boolean;
 };

@@ -1,13 +1,14 @@
 import { z } from 'zod';
 import type { ChatRequest, AssistantContext } from '../shared/contracts.ts';
 import type { AiConfig } from './config.ts';
+import { requireDataset } from './context.ts';
 import { ApiError } from './errors.ts';
 import { parseChatCompletion, postJson, rejected, runJsonPrompt } from './provider.ts';
 
 const systemMessage = [
-  'You are an assistant for a fictional order-grid testing application.',
+  'You are an assistant embedded in a business data grid.',
   'Answer only from the supplied server-computed grid context. Never invent individual record details.',
-  'All amounts are USD. Grid summaries are computed from the full local dataset, not just visible rendered rows.',
+  'The columns list describes each column and its unit. Aggregates are computed from the full local dataset, not just visible rendered rows: measures hold sum, average, min, and max per numeric column, and counts hold the number of rows per value of each choice column.',
   'includedSelection totals cover only supplied IDs. If selectionTruncated is true, explicitly state this limitation.',
   'reportedSelectedCount is caller-reported, not independently verified. Only includedSelection totals are verified.',
   'If a question needs unavailable data, explain what is missing. Do not claim that you queried another system or changed data.',
@@ -23,9 +24,10 @@ export async function askAssistant(
   context: AssistantContext,
   signal: AbortSignal,
 ): Promise<{ answer: string; warning?: string }> {
+  const columns = requireDataset(context.gridId).meta.columns.map(({ id, label, type, unit }) => ({ id, label, type, unit }));
   const messages = [
     { role: 'system' as const, content: systemMessage },
-    { role: 'user' as const, content: JSON.stringify({ question: request.text, parameters: request.parameters, context }) },
+    { role: 'user' as const, content: JSON.stringify({ question: request.text, parameters: request.parameters, columns, context }) },
   ];
   let answer: string;
   let truncated = false;

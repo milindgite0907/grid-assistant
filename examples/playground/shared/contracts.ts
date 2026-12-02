@@ -1,17 +1,38 @@
 import { z } from 'zod';
 
-export const statusSchema = z.enum(['Open', 'Shipped', 'On hold']);
-export const regionSchema = z.enum(['North America', 'Europe', 'Asia Pacific']);
-export const columnSchema = z.enum(['id', 'customer', 'status', 'region', 'amount']);
-export const orderSchema = z.object({
-  id: z.string(),
-  customer: z.string(),
-  status: statusSchema,
-  region: regionSchema,
-  amount: z.number().finite().nonnegative(),
+// A dataset descriptor is all the assistant needs to know about a grid: any table
+// that can describe its columns this way works with the same server and UI code.
+export const columnTypeSchema = z.enum(['text', 'number', 'currency', 'choice']);
+export const toneSchema = z.enum(['danger', 'warning', 'success', 'informative']);
+export const gridColumnSchema = z.object({
+  id: z.string().min(1).max(64),
+  label: z.string().min(1).max(64),
+  type: columnTypeSchema,
+  unit: z.string().max(16).optional(),
+  filterable: z.boolean().optional(),
+  tones: z.record(toneSchema).optional(),
 });
-export type Order = z.infer<typeof orderSchema>;
-export const ordersSchema = z.array(orderSchema);
+export type GridColumn = z.infer<typeof gridColumnSchema>;
+
+export const datasetMetaSchema = z.object({
+  id: z.string().min(1).max(64),
+  name: z.string(),
+  description: z.string(),
+  recordName: z.string(),
+  recordPlural: z.string(),
+  /** Column whose value titles a record, for example in the summary dialog. */
+  titleColumn: z.string(),
+  /** Columns whose shared values define "related records" for summaries. */
+  relatedBy: z.array(z.string()),
+  /** Rows with this value deserve attention; drives the metric card and prompts. */
+  attention: z.object({ columnId: z.string(), value: z.string(), label: z.string() }),
+  defaultSort: z.object({ columnId: z.string(), direction: z.enum(['ascending', 'descending']) }),
+  columns: z.array(gridColumnSchema).min(1),
+});
+export type DatasetMeta = z.infer<typeof datasetMetaSchema>;
+
+export const rowSchema = z.record(z.union([z.string(), z.number().finite(), z.null()]));
+export type GridRow = z.infer<typeof rowSchema>;
 
 const parameterSchema = z.object({
   name: z.string(),
@@ -30,23 +51,31 @@ export const promptsSchema = z.array(z.object({
   isGenerativeAI: z.boolean().optional(),
 }));
 
-export const filtersSchema = z.object({
-  status: statusSchema.optional(),
-  region: regionSchema.optional(),
-  customerSearch: z.string().max(120).optional(),
-}).strict();
+export const datasetResponseSchema = z.object({
+  meta: datasetMetaSchema,
+  rows: z.array(rowSchema),
+  prompts: promptsSchema,
+});
+export type DatasetResponse = z.infer<typeof datasetResponseSchema>;
+export const datasetListSchema = z.array(z.object({ id: z.string(), name: z.string() }));
+
+// Filter keys are `search` (matches text columns) or the id of a filterable choice column.
+export const filtersSchema = z.record(z.string().max(120))
+  .refine((value) => Object.keys(value).length <= 10, 'Too many filters');
 export type GridFilters = z.infer<typeof filtersSchema>;
 
+const sortingSchema = z.array(z.object({
+  columnId: z.string().min(1).max(64),
+  direction: z.enum(['ascending', 'descending']),
+}).strict()).max(1);
+
 const contextSchema = z.object({
-  gridId: z.literal('orders'),
+  gridId: z.string().min(1).max(64),
   selectedRowIds: z.array(z.string().max(64)).max(20).default([]),
   selectedRowCount: z.number().int().min(0).max(1_000_000).optional(),
   selectedRowIdsTruncated: z.boolean().optional(),
   filters: filtersSchema.optional(),
-  sorting: z.array(z.object({
-    columnId: columnSchema,
-    direction: z.enum(['ascending', 'descending']),
-  }).strict()).max(1).optional(),
+  sorting: sortingSchema.optional(),
   summaries: z.record(z.union([
     z.string().max(200), z.number().finite(), z.boolean(), z.null(),
   ])).refine((value) => Object.keys(value).length <= 20, 'Too many summaries').optional(),
@@ -61,27 +90,25 @@ export const chatRequestSchema = z.object({
 }).strict();
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
 
-const totalsSchema = z.object({
+// Generic aggregates: numeric columns get sum/average/min/max, choice columns get value counts.
+export const aggregatesSchema = z.object({
   rowCount: z.number(),
-  amount: z.number(),
-  openCount: z.number(),
-  onHoldCount: z.number(),
-  shippedCount: z.number(),
+  measures: z.record(z.object({ sum: z.number(), average: z.number(), min: z.number(), max: z.number() })),
+  counts: z.record(z.record(z.number())),
 });
+export type Aggregates = z.infer<typeof aggregatesSchema>;
+
 export const assistantContextSchema = z.object({
-  gridId: z.literal('orders'),
-  currency: z.literal('USD'),
-  dataset: z.literal('Fictional local orders'),
+  gridId: z.string(),
+  dataset: z.string(),
+  recordPlural: z.string(),
   filters: filtersSchema,
-  sorting: z.array(z.object({
-    columnId: columnSchema,
-    direction: z.enum(['ascending', 'descending']),
-  })),
+  sorting: sortingSchema,
   selectedRowIds: z.array(z.string()),
   reportedSelectedCount: z.number(),
   selectionTruncated: z.boolean(),
-  filtered: totalsSchema,
-  includedSelection: totalsSchema,
+  filtered: aggregatesSchema,
+  includedSelection: aggregatesSchema,
 });
 export type AssistantContext = z.infer<typeof assistantContextSchema>;
 
@@ -92,10 +119,39 @@ export const healthSchema = z.object({
   provider: z.enum(['openai-compatible', 'json-http', 'demo']),
   providerHost: z.string().nullable(),
   missing: z.array(z.string()),
+  /** Where the active connection came from: backend .env or entered in the Setup panel. */
+  source: z.enum(['environment', 'session']),
+  /** False when the backend disables connecting from the browser (AI_RUNTIME_CONNECTION=off). */
+  canConnect: z.boolean(),
 });
 export type Health = z.infer<typeof healthSchema>;
 
+export const connectionRequestSchema = z.object({
+  provider: z.enum(['openai-compatible', 'json-http', 'demo']),
+  baseUrl: z.string().trim().max(500).optional(),
+  model: z.string().trim().max(200).optional(),
+  apiKey: z.string().max(4000).optional(),
+  authScheme: z.enum(['bearer', 'api-key', 'none']).default('bearer'),
+}).strict();
+export type ConnectionRequest = z.input<typeof connectionRequestSchema>;
+
+export const connectionResultSchema = z.object({
+  ok: z.literal(true),
+  latencyMs: z.number(),
+  health: healthSchema,
+});
+export type ConnectionResult = z.infer<typeof connectionResultSchema>;
+
+/** The JSON prompt the server builds from a row's context, exactly as it is sent to the provider adapter. */
+export const promptPreviewSchema = z.object({
+  task: z.string(),
+  messages: z.array(z.object({ role: z.enum(['system', 'user']), content: z.string() })),
+  responseSchema: z.record(z.unknown()),
+});
+export type PromptPreview = z.infer<typeof promptPreviewSchema>;
+
 export const rowSummaryRequestSchema = z.object({
+  gridId: z.string().trim().min(1).max(64),
   rowId: z.string().trim().min(1).max(64),
 }).strict();
 export type RowSummaryRequest = z.infer<typeof rowSummaryRequestSchema>;

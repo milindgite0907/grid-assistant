@@ -126,26 +126,68 @@ structured request.
 
 ## Row summaries
 
-`RowSummaryDialog` is the grid counterpart of the Power Apps
+Modeled on the Power Apps
 [row summary](https://learn.microsoft.com/en-us/power-apps/user/record-summaries):
-an inline **Summary** action opens a modal with an AI-generated paragraph and
-bullets, plus **Copy** (Markdown), **Refresh**, and thumbs up/down feedback.
-Like the other components it never calls an AI service; you supply `loadSummary`.
+an inline **Summary** action shows an AI-generated paragraph and bullets, with
+**Copy** (Markdown), **Refresh**, and thumbs up/down feedback. Like the other
+components, these never call an AI service; you supply `loadSummary`.
+
+Choose how the summary appears. All of them share the same options and the same
+`loadSummary` contract, so you can offer a switch to your users.
+
+| Component | Opens | Best for |
+|---|---|---|
+| `RowSummaryHoverCard` with `trigger="hover"` (default) | Pointer rests on the trigger, or Enter/Space | Quick peeks while scanning rows |
+| `RowSummaryHoverCard` with `trigger="click"` | Click or Enter/Space only | Touch screens, or when hover would surprise users |
+| `RowSummaryDialog` | You set `open` (usually from a click) | Longer summaries or a focused reading experience |
+| `useRowSummary` | Your own UI | Side panels, inline expanders, or any custom surface |
 
 ```tsx
-<RowSummaryDialog
-  open={!!row}
-  title={`Order ${row?.id}`}
-  onDismiss={() => setRow(undefined)}
+// Hover card on a focusable trigger, one cache for the whole grid.
+const cache = useRef<RowSummaryCache>(new Map()).current;
+
+<RowSummaryHoverCard
+  title={`Order ${row.id}`}
+  cache={cache}
+  cacheKey={`orders:${row.id}`}
   loadSummary={(signal) => fetchSummary(row.id, signal)} // resolves { summary, highlights? }
   onFeedback={(value, summary) => saveFeedback(row.id, value)}
-/>
+>
+  <Button size="small" appearance="subtle">Summary</Button>
+</RowSummaryHoverCard>
+
+// The same summary in a modal popup.
+<RowSummaryDialog open={!!row} title={`Order ${row?.id}`} onDismiss={() => setRow(undefined)}
+  loadSummary={(signal) => fetchSummary(row.id, signal)} />
 ```
 
-`loadSummary` runs on open and on every Refresh, and its `signal` aborts when the
-dialog closes. Render the trigger as a button in a grid column; see the
-[playground](../../examples/playground/README.md) for a provider-agnostic backend.
+### Options
 
+These apply to both components unless noted.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `loadSummary(signal)` | required | Calls your AI. Runs when the summary opens and on Refresh. `signal` aborts if it closes first. |
+| `onFeedback(value, summary)` | none | Receives `'positive'` or `'negative'`. Nothing is stored for you. |
+| `actions` | all on | `{ copy, refresh, feedback }` booleans to hide buttons. |
+| `showHighlights` | `true` | Show the bullet points. |
+| `showDisclaimer` | `true` | Show the "AI-generated" note. |
+| `cache`, `cacheKey` | none | A `Map` and a key. Reopening reuses the summary instead of calling the AI again; Refresh always bypasses it. Clear the map when data changes. |
+| `trigger` (card) | `'hover'` | `'hover'` or `'click'`. |
+| `openDelayMs` (card) | `350` | The pointer must rest this long before the card opens, so sweeping across rows costs nothing. |
+| `closeDelayMs` (card) | `300` | How long the card stays after the pointer leaves, so users can move into it. |
+| `placement` (card) | `'before'` | Fluent positioning shorthand; flips when space runs out. |
+| `disabled` (card) | `false` | Never open. |
+
+The hover card's child must be a single focusable element, usually a `Button`.
+Clicking it while the card is open from hover keeps the card open; Escape closes it.
+Stop click and key events on the trigger from reaching a selectable grid row, as the
+[playground](../../examples/playground/src/App.tsx) does.
+
+`useRowSummary({ active, loadSummary, cache, cacheKey, onFeedback })` returns the
+state (`loading`, `ready`, or `error`), `refresh`, `copy`, `rate`, and the feedback
+and copy status, for custom surfaces. See the
+[playground](../../examples/playground/README.md) for a provider-agnostic backend.
 ## Development
 
 This standalone repository uses npm workspaces. From the repository root:
