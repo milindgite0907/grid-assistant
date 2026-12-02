@@ -2,7 +2,16 @@
   "name": "@fluentui-contrib/react-prompts",
   "version": "0.0.1",
   "private": true,
+  "description": "Row summaries and context-aware prompts for Fluent UI v9 data grids. Provider-neutral: you own the AI call.",
+  "keywords": ["fluentui", "react", "data-grid", "ai", "copilot", "row-summary", "prompts"],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/milindgite0907/grid-assistant.git",
+    "directory": "packages/react-prompts"
+  },
+  "homepage": "https://milindgite0907.github.io/grid-assistant/",
+  "bugs": { "url": "https://github.com/milindgite0907/grid-assistant/issues" },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "files": ["dist", "README.md", "LICENSE"],
@@ -10,7 +19,8 @@
     "build": "tsc -p tsconfig.json",
     "test": "jest --config jest.config.cjs --runInBand",
     "test:components": "playwright test --config playwright.config.ts",
-    "storybook": "storybook dev --host 127.0.0.1 --port 6006 --disable-telemetry"
+    "storybook": "storybook dev --host 127.0.0.1 --port 6006 --disable-telemetry",
+    "build-storybook": "storybook build --disable-telemetry --output-dir storybook-static"
   },
   "dependencies": {
     "@swc/helpers": "~0.5.11"

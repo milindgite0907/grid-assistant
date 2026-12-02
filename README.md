@@ -1,11 +1,19 @@
 # Grid Assistant
 
+[![CI](https://github.com/milindgite0907/grid-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/milindgite0907/grid-assistant/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Status: early](https://img.shields.io/badge/status-early-orange)
+
 AI row summaries and prompt components for Fluent UI v9 data grids. Click
 **Summary** on a grid row, get a short AI-written overview with highlights, then
 copy it, refresh it, or rate it, like the
 [row summaries in Power Apps model-driven apps](https://learn.microsoft.com/en-us/power-apps/user/record-summaries).
 
 ![A hover card summarizing a support ticket, opened from the Summary action](docs/row-summary.png)
+
+**Try it, no install:**
+[Live demo](https://milindgite0907.github.io/grid-assistant/) ·
+[Component docs (Storybook)](https://milindgite0907.github.io/grid-assistant/storybook/)
 
 - **Works with any AI model.** The backend sends a JSON prompt and expects JSON
   back, so OpenAI, Azure AI Foundry, GitHub Models, local models (Ollama, LM
@@ -18,13 +26,42 @@ copy it, refresh it, or rate it, like the
   assistant panel, and the context inspector are independent components. Switch
   any of them on or off, and the example shows the exact React code for your
   choices.
-- **Plus the original components:** Prompt Sparks and Prompt Gallery collect
-  structured prompts and explicit grid context; your application owns data
-  access and AI calls.
+- **You own the AI call.** The components never call an AI service or read your
+  data. They take your selection, filters, and sorting and hand them to your code.
 
-## Run the demo (no AI account needed)
+> **Status:** early and not published to npm. This repository is the package, its
+> docs, and working examples. See the [package page](packages/react-prompts/README.md)
+> for install steps and the full API.
+
+## Pick your starting point
+
+| | What it shows | Needs | Run it |
+|---|---|---|---|
+| [**Quickstart**](examples/quickstart/README.md) ([live](https://milindgite0907.github.io/grid-assistant/)) | One file: a grid with a hover-card summary and Prompt sparks. Stubbed AI. | Nothing | `npm run quickstart` |
+| [**Storybook**](packages/react-prompts/stories) ([live](https://milindgite0907.github.io/grid-assistant/storybook/)) | Every component and option in isolation. | Nothing | `npm run storybook` |
+| [**Playground**](examples/playground/README.md) | The full flow: a real backend, any AI provider, in-page setup, guided tour, feature toggles with generated code. | Node; an AI endpoint is optional | `npm run demo` |
+
+Start with the quickstart. Move to the playground when you want to connect a real
+model or see how the backend builds prompts.
+
+## Run the quickstart
 
 Requires Node **22.18+** (or Node 24+) and npm. From this repository's root:
+
+```powershell
+npm.cmd ci
+npm.cmd run quickstart
+```
+
+Open **http://127.0.0.1:5188**, hover **Summary** on a row, and open **Prompt
+sparks**. There is no backend and no AI account: the summary is a labeled stub. The
+whole integration is in [examples/quickstart/src/App.tsx](examples/quickstart/src/App.tsx).
+
+![Hovering Summary on a ticket row](docs/quickstart.png)
+
+On macOS or Linux, use `npm` instead of `npm.cmd`.
+
+## Run the full playground (no AI account needed)
 
 ```powershell
 npm.cmd ci
@@ -41,9 +78,7 @@ instead of a model, so it works offline. It restates the supplied context, so
 use a real provider to judge summary quality. The API runs at
 **http://127.0.0.1:3017**. Both bind to loopback only; stop with Ctrl+C.
 
-On macOS or Linux, use `npm` instead of `npm.cmd`.
-
-## Connect your model, then switch features on or off
+### Connect your model, then switch features on or off
 
 Open **Setup** in the page header. No code changes and no restart:
 
@@ -61,23 +96,11 @@ A key entered in Setup is held in the backend's memory only. It is never written
 to disk, never sent back to the browser, and is gone when the backend restarts.
 Set `AI_RUNTIME_CONNECTION=off` to disable the form on a shared machine.
 
-### Prefer a file? Use `.env`
-
-Copy `examples/playground/.env.example` to `examples/playground/.env`, set the
-provider, then run `npm.cmd run dev`:
-
-| Target | `AI_PROVIDER` | `OPENAI_BASE_URL` | `AI_AUTH_SCHEME` |
-|---|---|---|---|
-| OpenAI | `openai-compatible` | `https://api.openai.com/v1` | `bearer` |
-| Azure AI Foundry / Azure OpenAI (v1 API) | `openai-compatible` | `https://<resource>.openai.azure.com/openai/v1` | `bearer` or `api-key` |
-| GitHub Models | `openai-compatible` | `https://models.github.ai/inference` | `bearer` |
-| Local (Ollama, LM Studio, vLLM) | `openai-compatible` | `http://127.0.0.1:11434/v1` | `none` |
-| Copilot or custom gateway | `json-http` | your gateway URL | `bearer`, `api-key`, or `none` |
-
-Also set `OPENAI_MODEL` (model or deployment name) and, for remote endpoints,
-`OPENAI_API_KEY`. Credentials stay in the backend and are never returned to the
-browser. Never commit `.env`. See the [example guide](examples/playground/README.md)
-for the JSON contract and privacy notes.
+Prefer a file? Copy `examples/playground/.env.example` to
+`examples/playground/.env`, set the provider, then run `npm.cmd run dev`. The
+[playground guide](examples/playground/README.md) has the provider table (OpenAI, Azure
+AI Foundry, GitHub Models, local models, custom gateways), the JSON contract, and the
+privacy notes. Never commit `.env`.
 
 ## How a row summary works
 
@@ -91,46 +114,27 @@ Summary click -> POST /api/summary { gridId, rowId }
 Row summaries send that one record's field values to your provider. Review its
 data policy before connecting real business data.
 
-## Get started with development
+## Repository layout
 
-Requires Node **22.18+** (or Node 24+) and npm. From this repository's root:
+- [packages/react-prompts](packages/react-prompts): the package. Editable component
+  source, unit tests, browser component tests, and Storybook.
+- [examples/quickstart](examples/quickstart): the one-file, backend-free example that is
+  published as the live demo.
+- [examples/playground](examples/playground): the full reference app. React grid
+  integration, local API, fictional support-ticket and order data, shared contracts, and
+  end-to-end tests.
+- [vendor](vendor): the MIT-licensed virtualized Fluent grid dependency snapshot used
+  by the playground.
+
+The examples are npm workspace consumers of the local package. Their Vite alias loads
+the package's TypeScript source directly, so component edits hot-reload with
+`npm.cmd run quickstart` or `npm.cmd run dev`. No Contrib checkout, Nx, Yarn,
+package-refresh script, or personal filesystem path is required.
+
+## Development
 
 ```powershell
 npm.cmd ci
-npm.cmd run build
-npm.cmd run dev
-```
-
-The lockfile pins versions and integrity hashes without machine-specific registry
-URLs. npm uses your configured registry (the public npm registry by default).
-`dev` serves the same URLs as the demo but uses your `.env`; without a provider,
-grid selection, filtering, sorting, prompt sparks, and the gallery still work and
-AI actions report an explicit configuration error. Use `npm.cmd run demo`
-for a response without configuring anything. Never commit credentials.
-
-## Repository layout
-
-- [packages/react-prompts](packages/react-prompts): editable component source,
-  utility and React unit tests, browser component tests, and Storybook examples.
-- [examples/playground](examples/playground): React grid integration, local API,
-  fictional support-ticket and order data, shared contracts, and end-to-end tests.
-- [vendor](vendor): the MIT-licensed virtualized Fluent grid dependency snapshot.
-
-The example is an npm workspace consumer of the local prompt package, not the
-old prompt tarball. Its Vite alias loads the package's TypeScript source directly,
-so component edits hot-reload with `npm.cmd run dev`. No Contrib checkout, Nx,
-Yarn, package-refresh script, or personal filesystem path is required.
-
-## Component development
-
-See the [component API and behavior guide](packages/react-prompts/README.md).
-Keep a terminal running `npm.cmd run dev`, then edit
-`packages/react-prompts/src`. The public exports remain named
-`@fluentui-contrib/react-prompts` for compatibility; this is an independent
-repository, not an official package release. Packages are marked private to
-prevent accidental npm publication.
-
-```powershell
 npm.cmd run build
 npm.cmd run lint
 npm.cmd test
@@ -139,15 +143,30 @@ npm.cmd run test:components
 npm.cmd run test:e2e
 ```
 
-- `build` emits the package's JavaScript/declarations and builds the example.
-- `test` runs the package's Jest tests and the example's Node API tests.
+- `build` emits the package's JavaScript/declarations and builds both examples.
+- `test` runs the package's Jest tests and the playground's Node API tests.
 - `test:components` runs the component's real-browser Chromium tests.
-- `test:e2e` starts and stops its own example servers; stop `dev` first.
-- `npm.cmd run storybook` opens the standalone examples on
-  **http://127.0.0.1:6006**, without calling an AI provider.
+- `test:e2e` runs the quickstart and playground browser tests; each starts and stops its
+  own servers, so stop `dev` first.
+- `npm.cmd run storybook` opens the component docs on **http://127.0.0.1:6006**, without
+  calling an AI provider.
+- `npm.cmd run dev` runs the playground with your `.env`; without a provider, grid
+  selection, filtering, sorting, prompt sparks, and the gallery still work and AI actions
+  report an explicit configuration error.
 
-The example backend is for local development, not authenticated production
+The lockfile pins versions and integrity hashes without machine-specific registry
+URLs. npm uses your configured registry (the public npm registry by default). Never
+commit credentials.
+
+The playground backend is for local development, not authenticated production
 hosting. Read its guide before connecting real business data or exposing it.
+
+### Publishing the live demo
+
+The [Pages workflow](.github/workflows/pages.yml) builds the quickstart and Storybook on
+every push to `main` and publishes them to GitHub Pages: the quickstart at the site root
+and Storybook under `/storybook/`. In the repository settings, set **Pages → Source** to
+**GitHub Actions** once. The playground needs a backend, so it runs locally only.
 
 ## Attribution and license
 
@@ -155,5 +174,8 @@ The component and grid dependency were extracted from the local
 [Fluent UI Contrib](https://github.com/microsoft/fluentui-contrib) development
 checkout, including local component additions. This repository starts with a
 fresh history; it does not claim that those additions were released upstream.
+The public exports are named `@fluentui-contrib/react-prompts` for compatibility; this is
+an independent repository, not an official package release, and the packages are marked
+private to prevent accidental npm publication.
 Existing Microsoft copyright and MIT terms are retained in [LICENSE](LICENSE).
 See [vendor/README.md](vendor/README.md) for the bundled dependency's provenance.

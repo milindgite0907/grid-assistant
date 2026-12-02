@@ -1,11 +1,87 @@
 # @fluentui-contrib/react-prompts
 
-Reusable Prompt Sparks and Prompt Gallery components for React and Fluent UI v9.
-They collect a prompt, parameter values, and explicitly supplied context, then
-call your application. They do not call an AI service, fetch grid data, or depend
-on a chat implementation.
+[![CI](https://github.com/milindgite0907/grid-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/milindgite0907/grid-assistant/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](../../LICENSE)
+![Status: early, not published to npm](https://img.shields.io/badge/status-early%20%C2%B7%20not%20on%20npm-orange)
 
-## Usage
+Row summaries and context-aware prompts for **Fluent UI v9 data grids**. Add a
+**Summary** button that opens an AI-written overview of a row, and a **Prompt
+sparks** menu that sends your grid's selection, filters, and sorting to your own
+assistant. The components are provider-neutral: they never call an AI service or
+read your data. **You own the AI call.**
+
+![Hovering Summary on a ticket row opens a card with a short overview, highlights, and Copy, Refresh, and feedback buttons](../../docs/quickstart.png)
+
+**Try it:**
+[Live demo](https://milindgite0907.github.io/grid-assistant/) ·
+[Component docs (Storybook)](https://milindgite0907.github.io/grid-assistant/storybook/) ·
+[Quickstart source (one file)](../../examples/quickstart/src/App.tsx) ·
+[Full reference app](../../examples/playground/README.md)
+
+## What you get
+
+| Component | What it does |
+|---|---|
+| `RowSummaryHoverCard` | A **Summary** card that opens on hover (or click) of a button in a row. Overview, highlights, Copy, Refresh, thumbs up/down. |
+| `RowSummaryDialog` | The same summary in a modal popup that you open yourself. |
+| `useRowSummary` | The summary state and actions, for building your own surface (side panel, inline expander). |
+| `PromptSparksMenu` | A toolbar menu of guided prompts. Sends the prompt plus your grid's current context to your handler. |
+| `PromptGalleryModal` | A searchable gallery of prompt templates with parameter forms. |
+
+Each one is independent. Use only what you need.
+
+## Install
+
+> **Status:** early and not published to npm yet (the package is marked `private`).
+> Use it from this repository, or build a tarball and install that.
+
+```powershell
+git clone https://github.com/milindgite0907/grid-assistant.git
+cd grid-assistant
+npm ci
+npm run build --workspace=@fluentui-contrib/react-prompts
+npm pack --workspace=@fluentui-contrib/react-prompts   # writes fluentui-contrib-react-prompts-0.0.1.tgz
+```
+
+Then, in your app: `npm install ./fluentui-contrib-react-prompts-0.0.1.tgz`.
+
+Peer dependencies: `react` (16.8 to 19), `@fluentui/react-components` (9.70 or newer 9.x),
+`@fluentui/react-icons` (2.0.204 or newer 2.x). Developed and tested with React 18.3
+and Fluent UI 9.70. Render the components inside a `FluentProvider`.
+
+## Quick start
+
+```tsx
+import { Button } from '@fluentui/react-components';
+import { PromptSparksMenu, RowSummaryHoverCard } from '@fluentui-contrib/react-prompts';
+
+// Above your grid: guided prompts that carry the grid's current context.
+<PromptSparksMenu
+  prompts={[{ id: 'attention', displayPrompt: 'What needs attention?', showInSparks: true }]}
+  getContext={() => ({ gridId: 'tickets', selectedRowIds, filters, sorting })}
+  onSubmit={async (request) => sendToYourAssistant(request)}
+/>
+
+// In a grid cell: a summary card for one row.
+<RowSummaryHoverCard
+  title={`Ticket ${row.id}`}
+  loadSummary={(signal) => fetchSummary(row.id, signal)} // resolves { summary, highlights? }
+>
+  <Button size="small">Summary</Button>
+</RowSummaryHoverCard>
+```
+
+`fetchSummary` and `sendToYourAssistant` are yours: call your backend, which calls your
+AI. The [quickstart](../../examples/quickstart/src/App.tsx) is this snippet inside a
+complete, runnable grid with a stubbed AI call. The
+[full reference app](../../examples/playground/README.md) adds a real backend that works with
+OpenAI, Azure AI Foundry, GitHub Models, local models, or any JSON gateway.
+
+## Prompt Sparks and Prompt Gallery
+
+Collect a prompt, parameter values, and explicitly supplied context, then call your
+application. They do not call an AI service, fetch grid data, or depend on a chat
+implementation.
 
 ```tsx
 import { PromptSparksMenu } from '@fluentui-contrib/react-prompts';
@@ -188,6 +264,15 @@ Stop click and key events on the trigger from reaching a selectable grid row, as
 state (`loading`, `ready`, or `error`), `refresh`, `copy`, `rate`, and the feedback
 and copy status, for custom surfaces. See the
 [playground](../../examples/playground/README.md) for a provider-agnostic backend.
+
+## Examples
+
+| Example | Shows | Needs |
+|---|---|---|
+| [Quickstart](../../examples/quickstart) ([live](https://milindgite0907.github.io/grid-assistant/)) | One file: a grid with a hover-card summary and Prompt sparks. | Nothing. No backend, no AI account. |
+| [Storybook](./stories) ([live](https://milindgite0907.github.io/grid-assistant/storybook/)) | Each component and its options in isolation. | Nothing. |
+| [Playground](../../examples/playground/README.md) | The full flow: real backend, any AI provider, in-page setup, guided tour, feature toggles with generated code. | Node and, optionally, an AI endpoint. Runs locally. |
+
 ## Development
 
 This standalone repository uses npm workspaces. From the repository root:
@@ -203,7 +288,14 @@ npm.cmd run test:components
 npm.cmd run dev
 ```
 
-`build` type-checks and emits JavaScript and declarations. The playground example
-uses the local package's source through Vite, so edits hot-reload without packing
-or reinstalling tarballs. See the [root guide](../../README.md) for the repository
-layout and the [example guide](../../examples/playground/README.md) for AI setup.
+`build` type-checks and emits JavaScript and declarations. The examples use the local
+package's source through Vite, so edits hot-reload without packing or reinstalling
+tarballs. See the [root guide](../../README.md) for the repository layout and the
+[playground guide](../../examples/playground/README.md) for AI setup.
+
+## License and attribution
+
+MIT, see [LICENSE](../../LICENSE). The component code was extracted from a local
+[Fluent UI Contrib](https://github.com/microsoft/fluentui-contrib) checkout and keeps its
+Microsoft copyright notice. This is an independent repository, not an official Fluent UI
+Contrib release.
