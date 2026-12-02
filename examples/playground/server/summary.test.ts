@@ -7,7 +7,8 @@ import type { TestContext } from 'node:test';
 import { errorSchema, rowSummaryResponseSchema } from '../shared/contracts.ts';
 import { createApiServer } from './app.ts';
 import { loadConfiguration } from './config.ts';
-import { buildOrderSummaryContext } from './context.ts';
+import { buildSummaryContext } from './context.ts';
+import { findDataset } from './data.ts';
 import { buildRowSummaryPrompt } from './summary.ts';
 
 async function listen(t: TestContext, server: Server): Promise<string> {
@@ -28,9 +29,9 @@ async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> 
   return JSON.parse(text);
 }
 
-const summaryJson = { summary: 'A mid-sized open order.', highlights: ['Open status', 'Above regional average'] };
+const summaryJson = { summary: 'A high-priority ticket close to its SLA.', highlights: ['High priority', 'Customer has other open tickets'] };
 
-function summarize(base: string, body: unknown = { rowId: 'order-001' }): Promise<Response> {
+function summarize(base: string, body: unknown = { gridId: 'tickets', rowId: 'TCK-1001' }): Promise<Response> {
   return fetch(`${base}/api/summary`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
@@ -63,11 +64,12 @@ test('summarizes a row through an OpenAI-compatible provider, tolerating fenced 
   assert.equal(response.status, 200);
   const result = rowSummaryResponseSchema.parse(await response.json());
   assert.deepEqual(result.highlights, summaryJson.highlights);
-  assert.equal(result.rowId, 'order-001');
+  assert.equal(result.rowId, 'TCK-1001');
   assert.match(result.warning ?? '', /token/);
   assert.deepEqual(captured.response_format, { type: 'json_object' });
   const messages = captured.messages as { content: string }[];
-  assert.match(messages[0].content, /"Orders" table/);
+  assert.match(messages[0].content, /"Support tickets" table/);
+  assert.match(messages[0].content, /sla is "Breached"/);
   assert(messages[1].content.includes('Contoso'));
 });
 
@@ -120,8 +122,10 @@ test('rejects malformed provider summaries, unknown rows, bad requests, and miss
   const base = await listen(t, createApiServer(loadConfiguration({ OPENAI_BASE_URL: provider, OPENAI_MODEL: 'm' })));
   for (const [response, status, code] of [
     [await summarize(base), 502, 'INVALID_PROVIDER_RESPONSE'],
-    [await summarize(base, { rowId: 'nope' }), 404, 'ROW_NOT_FOUND'],
-    [await summarize(base, { rowId: 'order-001', row: { amount: 1 } }), 400, 'INVALID_REQUEST'],
+    [await summarize(base, { gridId: 'tickets', rowId: 'nope' }), 404, 'ROW_NOT_FOUND'],
+    [await summarize(base, { gridId: 'payroll', rowId: 'TCK-1001' }), 404, 'GRID_NOT_FOUND'],
+    [await summarize(base, { rowId: 'TCK-1001' }), 400, 'INVALID_REQUEST'],
+    [await summarize(base, { gridId: 'tickets', rowId: 'TCK-1001', row: { ageDays: 1 } }), 400, 'INVALID_REQUEST'],
   ] as const) {
     assert.equal(response.status, status);
     assert.equal(errorSchema.parse(await response.json()).error.code, code);
@@ -132,11 +136,20 @@ test('rejects malformed provider summaries, unknown rows, bad requests, and miss
   assert.equal(errorSchema.parse(await response.json()).error.code, 'AI_NOT_CONFIGURED');
 });
 
-test('order context is computed from the server dataset', () => {
-  const context = buildOrderSummaryContext('order-001');
-  assert.equal(context.record.id, 'order-001');
-  assert.equal(context.related?.[0].facts.orderCount, 6);
-  assert.throws(() => buildOrderSummaryContext('missing'), /does not exist/);
+test('summary context is computed generically from the server dataset', () => {
+  const rows = findDataset('tickets')!.rows;
+  const context = buildSummaryContext('tickets', 'TCK-1001');
+  assert.equal(context.record.id, 'TCK-1001');
+  assert.equal(context.related?.[0].facts.rowCount, rows.filter((row) => row.customer === 'Contoso').length);
+  assert.equal(context.related?.[1].facts.rowCount, rows.filter((row) => row.priority === 'High').length);
+  const overall = context.related?.at(-1);
+  assert.equal(overall?.facts.rowCount, rows.length);
+  assert.equal(overall?.facts.attentionCount, rows.filter((row) => row.sla === 'Breached').length);
+  assert.equal(overall?.facts['higher:ageDays'], rows.filter((row) => (row.ageDays as number) > 2).length);
+  // The same code handles a differently shaped grid without changes.
+  assert.equal(buildSummaryContext('orders', 'order-001').related?.[0].facts.rowCount, 6);
+  assert.throws(() => buildSummaryContext('tickets', 'missing'), /does not exist/);
+  assert.throws(() => buildSummaryContext('missing', 'x'), /Unknown grid/);
 });
 
 test('configuration validates provider kind and auth scheme', () => {
@@ -148,14 +161,17 @@ test('configuration validates provider kind and auth scheme', () => {
 
 test('demo provider summarizes and answers chat locally with no network or credentials', async (t) => {
   const base = await listen(t, createApiServer(loadConfiguration({ AI_PROVIDER: 'demo' })));
-  const result = rowSummaryResponseSchema.parse(await (await summarize(base, { rowId: 'order-001' })).json());
-  assert.match(result.summary, /order-001 for Contoso is Open in North America with an amount of \$125/);
+  const result = rowSummaryResponseSchema.parse(await (await summarize(base)).json());
+  assert.match(result.summary, /TCK-1001: .*Priority: High.*SLA: On track/);
   assert(result.highlights.length >= 2);
   assert.match(result.model, /demo/);
   const chat = await fetch(`${base}/api/chat`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ promptId: 'custom', text: 'Summarize.', parameters: {}, context: { gridId: 'orders', selectedRowIds: ['order-001'] } }),
+    body: JSON.stringify({ promptId: 'custom', text: 'Summarize.', parameters: {}, context: { gridId: 'tickets', selectedRowIds: ['TCK-1001'] } }),
   });
   assert.equal(chat.status, 200);
-  assert.match((await chat.json() as { answer: string }).answer, /Demo mode/);
+  const answer = (await chat.json() as { answer: string }).answer;
+  assert.match(answer, /Demo mode/);
+  assert.match(answer, /30 tickets match the current view/);
+  assert.match(answer, /Your selection includes 1 tickets/);
 });

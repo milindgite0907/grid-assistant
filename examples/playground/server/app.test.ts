@@ -5,11 +5,13 @@ import type { IncomingMessage, Server } from 'node:http';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { z } from 'zod';
-import { chatResponseSchema, errorSchema, healthSchema, ordersSchema, promptsSchema } from '../shared/contracts.ts';
+import { chatResponseSchema, datasetListSchema, datasetResponseSchema, errorSchema, healthSchema } from '../shared/contracts.ts';
 import type { ChatRequest } from '../shared/contracts.ts';
 import { createApiServer } from './app.ts';
 import { loadConfiguration } from './config.ts';
-import { orders, prompts } from './data.ts';
+import { findDataset } from './data.ts';
+
+const tickets = findDataset('tickets')!;
 
 async function listen(t: TestContext, server: Server): Promise<string> {
   server.listen(0, '127.0.0.1');
@@ -28,7 +30,7 @@ function request(): ChatRequest {
     promptId: 'custom',
     text: 'Summarize this view.',
     parameters: {},
-    context: { gridId: 'orders', selectedRowIds: ['order-001'], selectedRowCount: 1 },
+    context: { gridId: 'tickets', selectedRowIds: ['TCK-1001'], selectedRowCount: 1 },
   };
 }
 
@@ -44,13 +46,18 @@ async function failure(response: Response, status: number, code: string): Promis
   assert.equal(body.error.code, code);
 }
 
-test('health, orders, and prompts are available without AI configuration', async (t) => {
+test('health and datasets are available without AI configuration', async (t) => {
   const base = await listen(t, createApiServer(loadConfiguration({})));
   const health = healthSchema.parse(await (await fetch(`${base}/api/health`)).json());
   assert.equal(health.configured, false);
   assert(health.missing.includes('OPENAI_MODEL'));
-  assert.equal(ordersSchema.parse(await (await fetch(`${base}/api/orders`)).json()).length, 36);
-  assert.equal(promptsSchema.parse(await (await fetch(`${base}/api/prompts`)).json()).length, 6);
+  const list = datasetListSchema.parse(await (await fetch(`${base}/api/datasets`)).json());
+  assert.deepEqual(list.map((entry) => entry.id), ['tickets', 'orders']);
+  const ticketData = datasetResponseSchema.parse(await (await fetch(`${base}/api/datasets/tickets`)).json());
+  assert.equal(ticketData.rows.length, 30);
+  assert.equal(ticketData.prompts.length, 7);
+  assert.equal(datasetResponseSchema.parse(await (await fetch(`${base}/api/datasets/orders`)).json()).rows.length, 36);
+  await failure(await fetch(`${base}/api/datasets/missing`), 404, 'GRID_NOT_FOUND');
   await failure(await post(base, request()), 503, 'AI_NOT_CONFIGURED');
   await failure(await fetch(`${base}/api/unknown`), 404, 'NOT_FOUND');
 });
@@ -79,27 +86,35 @@ test('rejects invalid JSON, content type, request shape, and oversized payloads 
     method: 'POST', headers: { 'Content-Type': 'application/json-evil' }, body: '{}',
   }), 415, 'JSON_REQUIRED');
   await failure(await post(base, { ...request(), text: '   ' }), 400, 'INVALID_REQUEST');
-  await failure(await post(base, { ...request(), context: { gridId: 'orders', rows: orders } }), 400, 'INVALID_REQUEST');
+  await failure(await post(base, { ...request(), context: { gridId: 'tickets', rows: tickets.rows } }), 400, 'INVALID_REQUEST');
   await failure(await post(base, { text: 'x'.repeat(70_000) }), 413, 'REQUEST_TOO_LARGE');
+});
+
+test('rejects unknown grids, filters, and sort columns', async (t) => {
+  const base = await listen(t, createApiServer(loadConfiguration({})));
+  await failure(await post(base, { ...request(), context: { gridId: 'payroll' } }), 404, 'GRID_NOT_FOUND');
+  await failure(await post(base, { ...request(), context: { gridId: 'tickets', filters: { subject: 'x' } } }), 400, 'INVALID_FILTERS');
+  await failure(await post(base, { ...request(), context: { gridId: 'tickets', sorting: [{ columnId: 'salary', direction: 'ascending' }] } }), 400, 'INVALID_SORT');
 });
 
 test('rejects unknown, duplicate, inconsistent, and over-cap selections', async (t) => {
   const base = await listen(t, createApiServer(loadConfiguration({})));
   for (const context of [
-    { gridId: 'orders', selectedRowIds: ['unknown'] },
-    { gridId: 'orders', selectedRowIds: ['order-001', 'order-001'] },
-    { gridId: 'orders', selectedRowIds: ['order-001'], selectedRowCount: 0 },
+    { gridId: 'tickets', selectedRowIds: ['unknown'] },
+    { gridId: 'tickets', selectedRowIds: ['TCK-1001', 'TCK-1001'] },
+    { gridId: 'tickets', selectedRowIds: ['TCK-1001'], selectedRowCount: 0 },
+    { gridId: 'tickets', selectedRowIds: ['order-001'] },
   ]) {
     await failure(await post(base, { ...request(), context }), 400, 'INVALID_SELECTION');
   }
   await failure(await post(base, {
-    ...request(), context: { gridId: 'orders', selectedRowIds: orders.slice(0, 21).map((order) => order.id) },
+    ...request(), context: { gridId: 'tickets', selectedRowIds: tickets.rows.slice(0, 21).map((row) => row.id) },
   }), 400, 'INVALID_REQUEST');
 });
 
 test('saved prompts must match the library and satisfy declared parameters', async (t) => {
   const base = await listen(t, createApiServer(loadConfiguration({})));
-  const prompt = prompts.find((entry) => entry.id === 'audience-summary');
+  const prompt = tickets.prompts.find((entry) => entry.id === 'audience-summary');
   assert(prompt);
   const saved = { ...request(), promptId: prompt.id, text: prompt.displayPrompt };
   await failure(await post(base, saved), 400, 'MISSING_PARAMETER');
@@ -139,8 +154,8 @@ test('calls a local test provider with verified summaries and no raw rows or his
     OPENAI_BASE_URL: `${provider}/v1`, OPENAI_MODEL: 'local-test-model',
   })));
   const payload = request();
-  payload.context.filters = { status: 'Open' };
-  payload.context.summaries = { filteredAmount: 999_999_999, selectedAmount: 999_999_999 };
+  payload.context.filters = { sla: 'Breached' };
+  payload.context.summaries = { filteredCount: 999_999_999, selectedCount: 999_999_999 };
   payload.context.selectedRowCount = 25;
   payload.context.selectedRowIdsTruncated = true;
   const response = await post(base, payload);
@@ -148,9 +163,11 @@ test('calls a local test provider with verified summaries and no raw rows or his
   const result = chatResponseSchema.parse(await response.json());
   assert.equal(result.answer, 'Test-provider response.');
   assert.match(result.warning ?? '', /token/);
-  assert.equal(result.context.filtered.amount, orders.filter((order) => order.status === 'Open').reduce((sum, order) => sum + order.amount, 0));
-  assert.equal(result.context.includedSelection.amount, 125);
+  const breached = tickets.rows.filter((row) => row.sla === 'Breached');
+  assert.equal(result.context.filtered.rowCount, breached.length);
+  assert.deepEqual(result.context.filtered.counts.sla, { Breached: breached.length });
   assert.equal(result.context.includedSelection.rowCount, 1);
+  assert.equal(result.context.includedSelection.measures.ageDays.sum, 2);
   assert.equal(result.context.selectionTruncated, true);
   const sent = providerRequestSchema.parse(captured);
   assert.equal(sent.model, 'local-test-model');

@@ -1,7 +1,10 @@
+'use client';
+
 import * as React from 'react';
 import { useId } from '@fluentui/react-components';
-import { createPromptSubmission } from './promptUtils';
-import type { PromptDefinition, PromptSubmissionOptions } from './types';
+import { defaultPromptLabels, resolveLabels } from './labels.js';
+import { createPromptSubmission } from './promptUtils.js';
+import type { PromptDefinition, PromptSubmissionOptions } from './types.js';
 
 export function usePromptSubmission(options: PromptSubmissionOptions): {
   busy: boolean;
@@ -48,7 +51,7 @@ export function usePromptSubmission(options: PromptSubmissionOptions): {
         setError(
           reason instanceof Error && reason.message
             ? reason.message
-            : 'Unable to send prompt.'
+            : resolveLabels(defaultPromptLabels, options.labels).sendFailed
         );
       }
       return false;

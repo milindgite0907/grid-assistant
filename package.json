@@ -8,12 +8,14 @@
   "scripts": {
     "dev": "npm run dev --workspace=fluentui-prompts-playground",
     "demo": "npm run dev:demo --workspace=fluentui-prompts-playground",
-    "build": "npm run build --workspace=@fluentui-contrib/react-prompts && npm run build --workspace=fluentui-prompts-playground",
+    "quickstart": "npm run dev --workspace=grid-assistant-quickstart",
+    "build": "npm run build --workspace=@fluentui-contrib/react-prompts && npm run build --workspace=fluentui-prompts-playground && npm run build --workspace=grid-assistant-quickstart",
     "test": "npm run test --workspaces --if-present",
     "lint": "eslint packages examples",
     "storybook": "npm run storybook --workspace=@fluentui-contrib/react-prompts",
+    "build-storybook": "npm run build-storybook --workspace=@fluentui-contrib/react-prompts",
     "test:components": "npm run test:components --workspace=@fluentui-contrib/react-prompts",
-    "test:e2e": "npm run test:e2e --workspace=fluentui-prompts-playground"
+    "test:e2e": "npm run test:e2e --workspace=fluentui-prompts-playground && npm run test:e2e --workspace=grid-assistant-quickstart"
   },
   "devDependencies": {
     "@eslint/js": "^9.25.0",

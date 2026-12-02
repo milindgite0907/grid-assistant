@@ -1,9 +1,9 @@
 import * as React from 'react';
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
 import type { JSXElement } from '@fluentui/react-components';
-import { PromptGalleryModal } from '../PromptGalleryModal/PromptGalleryModal';
-import type { PromptDefinition, PromptSubmission } from '../../types';
-import { Grid } from '../../../stories/Grid.stories';
+import { PromptGalleryModal } from '../src/components/PromptGalleryModal/PromptGalleryModal';
+import type { PromptDefinition, PromptSubmission } from '../src/types';
+import { Grid } from '../stories/Grid.stories';
 
 const galleryPrompts: PromptDefinition[] = [
   ...Array.from({ length: 10 }, (_, index) => ({

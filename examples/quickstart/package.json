@@ -1,0 +1,32 @@
+{
+  "name": "grid-assistant-quickstart",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "The smallest working example of @fluentui-contrib/react-prompts: no backend, no AI account.",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5188 --strictPort",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 5188 --strictPort",
+    "test:e2e": "playwright test"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "dependencies": {
+    "@fluentui-contrib/react-prompts": "0.0.1",
+    "@fluentui/react-components": "9.70.0",
+    "@fluentui/react-icons": "^2.0.249",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "1.56.1",
+    "@types/react": "18.3.1",
+    "@types/react-dom": "18.3.0",
+    "@vitejs/plugin-react": "^4.4.1",
+    "typescript": "~5.8.3",
+    "vite": "6.4.3"
+  }
+}

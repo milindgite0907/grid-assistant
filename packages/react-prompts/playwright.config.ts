@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/experimental-ct-react';
 
 export default defineConfig({
-  testDir: './src',
+  testDir: './component-tests',
   testMatch: '**/*.component-browser-spec.tsx',
   timeout: 10_000,
   fullyParallel: true,

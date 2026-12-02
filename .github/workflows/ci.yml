@@ -17,6 +17,25 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+      - run: npm run build-storybook
       - run: npm test
+      - run: npm run check:package --workspace=@fluentui-contrib/react-prompts
+      - run: npm run check:consumer --workspace=@fluentui-contrib/react-prompts
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+
+  # The supported range is React 18.3.1 to 19.x. The main job runs 18.3.1; this one runs the
+  # package's unit and server-render tests on the newest 19.x.
+  react-19:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save react@19 react-dom@19
+      - name: Make sure only one copy of React is loaded
+        run: rm -rf packages/react-prompts/node_modules/react packages/react-prompts/node_modules/react-dom
+      - run: npm test --workspace=@fluentui-contrib/react-prompts

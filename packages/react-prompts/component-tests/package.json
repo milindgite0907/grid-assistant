@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "type": "commonjs",
+  "description": "Playwright's experimental component testing cannot load these specs as ES modules, so this folder opts out of the package's \"type\": \"module\"."
+}

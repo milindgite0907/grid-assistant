@@ -1,16 +1,14 @@
-import type { ChatRequest, AssistantContext, Order } from '../shared/contracts.ts';
-import { orders, prompts } from './data.ts';
+import type { AssistantContext, ChatRequest, GridRow } from '../shared/contracts.ts';
+import { aggregate, allowedFilterKeys, filterRows, isNumeric } from '../shared/grid.ts';
+import { findDataset } from './data.ts';
+import type { Dataset } from './data.ts';
 import { ApiError } from './errors.ts';
-import type { RowSummaryContext } from './summary.ts';
+import type { RowSummaryContext, ScalarValue } from './summary.ts';
 
-function totals(rows: readonly Order[]): AssistantContext['filtered'] {
-  return {
-    rowCount: rows.length,
-    amount: rows.reduce((sum, order) => sum + order.amount, 0),
-    openCount: rows.filter((order) => order.status === 'Open').length,
-    onHoldCount: rows.filter((order) => order.status === 'On hold').length,
-    shippedCount: rows.filter((order) => order.status === 'Shipped').length,
-  };
+export function requireDataset(gridId: string): Dataset {
+  const dataset = findDataset(gridId);
+  if (!dataset) throw new ApiError(404, 'GRID_NOT_FOUND', 'Unknown grid. Reload the page to refresh the dataset list.');
+  return dataset;
 }
 
 export function validatePrompt(request: ChatRequest): void {
@@ -20,7 +18,7 @@ export function validatePrompt(request: ChatRequest): void {
     }
     return;
   }
-  const prompt = prompts.find((entry) => entry.id === request.promptId);
+  const prompt = requireDataset(request.context.gridId).prompts.find((entry) => entry.id === request.promptId);
   if (!prompt || request.text !== prompt.displayPrompt) {
     throw new ApiError(400, 'INVALID_PROMPT', 'Unknown or modified saved prompt. Reload the prompt library.');
   }
@@ -33,68 +31,76 @@ export function validatePrompt(request: ChatRequest): void {
   }
 }
 
-export function buildOrderSummaryContext(rowId: string): RowSummaryContext {
-  const order = orders.find((entry) => entry.id === rowId);
-  if (!order) throw new ApiError(404, 'ROW_NOT_FOUND', 'That order does not exist in the local dataset.');
-  const sameCustomer = orders.filter((entry) => entry.customer === order.customer);
-  const sameRegion = orders.filter((entry) => entry.region === order.region);
-  const average = (rows: readonly Order[]) => Math.round(rows.reduce((sum, entry) => sum + entry.amount, 0) / rows.length);
-  const largerCount = orders.filter((entry) => entry.amount > order.amount).length;
+export function buildSummaryContext(gridId: string, rowId: string): RowSummaryContext {
+  const { meta, rows } = requireDataset(gridId);
+  const row = rows.find((entry) => entry.id === rowId);
+  if (!row) throw new ApiError(404, 'ROW_NOT_FOUND', `That ${meta.recordName} does not exist in the local dataset.`);
+  const numeric = meta.columns.filter((column) => isNumeric(column.type));
+  const attentionCount = (group: readonly GridRow[]) =>
+    group.filter((entry) => entry[meta.attention.columnId] === meta.attention.value).length;
+  const baseFacts = (group: readonly GridRow[]): Record<string, ScalarValue> => {
+    const facts: Record<string, ScalarValue> = { rowCount: group.length, attentionCount: attentionCount(group) };
+    for (const column of numeric) {
+      const values = group.map((entry) => entry[column.id]).filter((value): value is number => typeof value === 'number');
+      if (values.length) facts[`average:${column.id}`] = Math.round((values.reduce((sum, value) => sum + value, 0) / values.length) * 10) / 10;
+    }
+    return facts;
+  };
+  const groups = meta.relatedBy.flatMap((columnId) => {
+    const column = meta.columns.find((entry) => entry.id === columnId);
+    const value = row[columnId];
+    if (!column || value === null || value === undefined) return [];
+    return [{
+      label: `${meta.recordPlural} where ${column.label} is ${String(value)}`,
+      facts: baseFacts(rows.filter((entry) => entry[columnId] === value)),
+    }];
+  });
+  const overall = baseFacts(rows);
+  for (const column of numeric) {
+    const value = row[column.id];
+    if (typeof value === 'number') {
+      overall[`higher:${column.id}`] = rows.filter((entry) => typeof entry[column.id] === 'number' && (entry[column.id] as number) > value).length;
+    }
+  }
   return {
-    table: { name: 'Orders', recordName: 'order', description: 'fictional sales orders; amounts are in USD' },
-    columns: [
-      { id: 'id', label: 'Order', type: 'text' },
-      { id: 'customer', label: 'Customer', type: 'text' },
-      { id: 'status', label: 'Status', type: 'choice' },
-      { id: 'region', label: 'Region', type: 'choice' },
-      { id: 'amount', label: 'Amount', type: 'currency', unit: 'USD' },
-    ],
-    record: { id: order.id, values: { ...order } },
-    related: [
-      {
-        label: `Orders from ${order.customer}`,
-        facts: { orderCount: sameCustomer.length, totalAmountUsd: sameCustomer.reduce((sum, entry) => sum + entry.amount, 0),
-          openCount: totals(sameCustomer).openCount, onHoldCount: totals(sameCustomer).onHoldCount },
-      },
-      {
-        label: `Orders in ${order.region}`,
-        facts: { orderCount: sameRegion.length, averageAmountUsd: average(sameRegion) },
-      },
-      {
-        label: 'All orders',
-        facts: { orderCount: orders.length, averageAmountUsd: average(orders), ordersWithLargerAmount: largerCount },
-      },
-    ],
+    table: { name: meta.name, recordName: meta.recordName, description: meta.description },
+    columns: meta.columns.map(({ id, label, type, unit }) => ({ id, label, type, ...(unit ? { unit } : {}) })),
+    attention: meta.attention,
+    record: { id: String(row.id), values: { ...row } },
+    related: [...groups, { label: `All ${meta.recordPlural}`, facts: overall }],
   };
 }
 
 export function buildAssistantContext(request: ChatRequest): AssistantContext {
   const context = request.context;
+  const { meta, rows } = requireDataset(context.gridId);
   const ids = [...new Set(context.selectedRowIds)];
-  if (ids.length !== context.selectedRowIds.length || ids.some((id) => !orders.some((order) => order.id === id))) {
-    throw new ApiError(400, 'INVALID_SELECTION', 'Selection IDs must be unique IDs from the local order dataset.');
+  if (ids.length !== context.selectedRowIds.length || ids.some((id) => !rows.some((row) => row.id === id))) {
+    throw new ApiError(400, 'INVALID_SELECTION', `Selection IDs must be unique IDs from the local ${meta.recordName} dataset.`);
   }
   if (context.selectedRowCount !== undefined && context.selectedRowCount < ids.length) {
     throw new ApiError(400, 'INVALID_SELECTION', 'Selected row count cannot be smaller than the supplied selection.');
   }
   const filters = context.filters ?? {};
-  const filtered = orders.filter((order) =>
-    (!filters.status || order.status === filters.status)
-    && (!filters.region || order.region === filters.region)
-    && (!filters.customerSearch || order.customer.toLowerCase().includes(filters.customerSearch.toLowerCase()))
-  );
-  const selected = orders.filter((order) => ids.includes(order.id));
+  const allowed = allowedFilterKeys(meta);
+  if (Object.keys(filters).some((key) => !allowed.includes(key))) {
+    throw new ApiError(400, 'INVALID_FILTERS', `Filters must be one of: ${allowed.join(', ')}.`);
+  }
+  const sorting = context.sorting ?? [];
+  if (sorting.some((entry) => !meta.columns.some((column) => column.id === entry.columnId))) {
+    throw new ApiError(400, 'INVALID_SORT', 'Sorting must use a column of this grid.');
+  }
   const reportedSelectedCount = context.selectedRowCount ?? ids.length;
   return {
-    gridId: 'orders',
-    currency: 'USD',
-    dataset: 'Fictional local orders',
+    gridId: meta.id,
+    dataset: `${meta.name}: ${meta.description}`,
+    recordPlural: meta.recordPlural,
     filters,
-    sorting: context.sorting ?? [],
+    sorting,
     selectedRowIds: ids,
     reportedSelectedCount,
     selectionTruncated: !!context.selectedRowIdsTruncated || reportedSelectedCount > ids.length,
-    filtered: totals(filtered),
-    includedSelection: totals(selected),
+    filtered: aggregate(meta, filterRows(meta, rows, filters)),
+    includedSelection: aggregate(meta, rows.filter((row) => ids.includes(String(row.id)))),
   };
 }

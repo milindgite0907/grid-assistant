@@ -4,7 +4,7 @@ import { loadConfiguration } from './config.ts';
 const configuration = loadConfiguration(process.argv.includes('--demo')
   ? { ...process.env, AI_PROVIDER: 'demo' }
   : process.env);
-const server = createApiServer(configuration);
+const server = createApiServer(configuration, { runtimeConnection: process.env.AI_RUNTIME_CONNECTION?.toLowerCase() !== 'off' });
 server.on('error', (error) => {
   console.error('Backend failed to start:', error.message);
   process.exitCode = 1;

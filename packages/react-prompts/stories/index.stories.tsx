@@ -6,6 +6,7 @@ import type { PromptSubmission } from '../src';
 import { prompts } from './prompts';
 
 export { Grid } from './Grid.stories';
+export { HoverCard, ClickCard, Dialog, Translated, Minimal } from './RowSummary.stories';
 
 export function Default(): JSXElement {
   const [request, setRequest] = React.useState<PromptSubmission>();

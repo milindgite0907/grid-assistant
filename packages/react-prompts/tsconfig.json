@@ -1,4 +1,6 @@
 {
+  // For editors and test tooling (Playwright, Jest). The shipped package is compiled with
+  // tsconfig.build.json, which uses strict Node ESM resolution.
   "compilerOptions": {
     "target": "ES2020",
     "module": "CommonJS",
@@ -8,11 +10,8 @@
     "strict": true,
     "skipLibCheck": true,
     "esModuleInterop": true,
-    "declaration": true,
-    "rootDir": "src",
-    "outDir": "dist",
+    "noEmit": true,
     "types": ["react", "react-dom"]
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx"],
-  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/**/*.component-browser-spec.tsx"]
+  "include": ["src/**/*.ts", "src/**/*.tsx"]
 }
