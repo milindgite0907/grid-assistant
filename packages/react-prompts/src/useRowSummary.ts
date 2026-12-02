@@ -1,6 +1,10 @@
+'use client';
+
 import * as React from 'react';
-import { rowSummaryToMarkdown } from './rowSummary';
-import type { RowSummary, RowSummaryCache, RowSummaryFeedback } from './types';
+import { defaultRowSummaryLabels, resolveLabels } from './labels.js';
+import type { RowSummaryLabels } from './labels.js';
+import { rowSummaryToMarkdown } from './rowSummary.js';
+import type { RowSummary, RowSummaryCache, RowSummaryFeedback } from './types.js';
 
 export type RowSummaryState =
   | { status: 'loading' }
@@ -12,6 +16,8 @@ export type RowSummaryModel = {
   summary?: RowSummary;
   feedback?: RowSummaryFeedback;
   copyStatus: string;
+  /** The built-in text with your `labels` applied, for custom surfaces. */
+  labels: RowSummaryLabels;
   refresh: () => void;
   copy: () => Promise<void>;
   rate: (value: RowSummaryFeedback) => void;
@@ -24,15 +30,19 @@ type Input = {
   onFeedback?: (feedback: RowSummaryFeedback, summary: RowSummary) => void;
   cache?: RowSummaryCache;
   cacheKey?: string;
+  labels?: Partial<RowSummaryLabels>;
 };
 
-export function useRowSummary({ active, loadSummary, onFeedback, cache, cacheKey }: Input): RowSummaryModel {
+export function useRowSummary({ active, loadSummary, onFeedback, cache, cacheKey, labels: overrides }: Input): RowSummaryModel {
+  const labels = resolveLabels(defaultRowSummaryLabels, overrides);
   const [state, setState] = React.useState<RowSummaryState>({ status: 'loading' });
   const [attempt, setAttempt] = React.useState(0);
   const [feedback, setFeedback] = React.useState<RowSummaryFeedback>();
   const [copyStatus, setCopyStatus] = React.useState('');
   const loadRef = React.useRef(loadSummary);
   loadRef.current = loadSummary;
+  const labelsRef = React.useRef(labels);
+  labelsRef.current = labels;
   const bypassCache = React.useRef(false);
 
   React.useEffect(() => {
@@ -53,22 +63,22 @@ export function useRowSummary({ active, loadSummary, onFeedback, cache, cacheKey
       setState({ status: 'ready', summary });
     }, (error: unknown) => {
       if (controller.signal.aborted) return;
-      setState({ status: 'error', message: error instanceof Error ? error.message : 'The summary could not be generated.' });
+      setState({ status: 'error', message: error instanceof Error && error.message ? error.message : labelsRef.current.failed });
     });
     return () => controller.abort();
   }, [active, attempt, cache, cacheKey]);
 
   const summary = state.status === 'ready' ? state.summary : undefined;
   return {
-    state, summary, feedback, copyStatus,
+    state, summary, feedback, copyStatus, labels,
     refresh: () => { bypassCache.current = true; setAttempt((value) => value + 1); },
     copy: async () => {
       if (!summary) return;
       try {
         await navigator.clipboard.writeText(rowSummaryToMarkdown(summary));
-        setCopyStatus('Summary copied as Markdown.');
+        setCopyStatus(labels.copied);
       } catch {
-        setCopyStatus('Copy is unavailable in this browser context.');
+        setCopyStatus(labels.copyUnavailable);
       }
     },
     rate: (value) => {

@@ -52,7 +52,7 @@ const columns = [
     // 3. The row summary: hover (or focus and press Enter) the button to open the card.
     renderCell: (ticket) => (
       <RowSummaryHoverCard title={`Ticket ${ticket.id}`} loadSummary={(signal) => summarizeTicket(ticket, signal)}>
-        <Button size="small" appearance="subtle" icon={<SparkleRegular />} aria-label={`Summarize ${ticket.id}`}
+        <Button size="small" appearance="subtle" icon={<SparkleRegular />} aria-label={`Summary for ${ticket.id}`}
           onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>Summary</Button>
       </RowSummaryHoverCard>
     ),

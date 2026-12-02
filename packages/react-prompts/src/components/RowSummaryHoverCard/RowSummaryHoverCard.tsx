@@ -1,11 +1,13 @@
+'use client';
+
 import * as React from 'react';
 import {
   Popover, PopoverSurface, PopoverTrigger, Text, makeStyles, tokens,
 } from '@fluentui/react-components';
 import type { JSXElement } from '@fluentui/react-components';
-import { useRowSummary } from '../../useRowSummary';
-import type { RowSummaryHoverCardProps } from '../../types';
-import { RowSummaryBody, RowSummaryButtons } from '../RowSummaryParts';
+import { useRowSummary } from '../../useRowSummary.js';
+import type { RowSummaryHoverCardProps } from '../../types.js';
+import { RowSummaryBody, RowSummaryButtons } from '../RowSummaryParts.js';
 
 const useStyles = makeStyles({
   surface: { width: '360px', maxWidth: '90vw', padding: tokens.spacingHorizontalL },
@@ -61,7 +63,7 @@ export function RowSummaryHoverCard(props: RowSummaryHoverCardProps): JSXElement
       }}
     >
       <PopoverTrigger disableButtonEnhancement>{triggerElement}</PopoverTrigger>
-      <PopoverSurface className={styles.surface} aria-label={`Summary: ${title}`}>
+      <PopoverSurface role="dialog" className={styles.surface} aria-label={model.labels.summaryFor(title)}>
         <Text weight="semibold" className={styles.title}>{title}</Text>
         <RowSummaryBody model={model} showHighlights={showHighlights} showDisclaimer={showDisclaimer} />
         <div className={styles.actions}><RowSummaryButtons model={model} actions={actions} /></div>

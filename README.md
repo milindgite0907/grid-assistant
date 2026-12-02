@@ -133,6 +133,8 @@ package-refresh script, or personal filesystem path is required.
 
 ## Development
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the rules and what each check protects.
+
 ```powershell
 npm.cmd ci
 npm.cmd run build
@@ -141,13 +143,18 @@ npm.cmd test
 npx.cmd playwright install chromium
 npm.cmd run test:components
 npm.cmd run test:e2e
+npm.cmd run check:package --workspace=@fluentui-contrib/react-prompts
+npm.cmd run check:consumer --workspace=@fluentui-contrib/react-prompts
 ```
 
 - `build` emits the package's JavaScript/declarations and builds both examples.
-- `test` runs the package's Jest tests and the playground's Node API tests.
+- `test` runs the package's Jest tests (including server rendering) and the playground's Node API tests.
 - `test:components` runs the component's real-browser Chromium tests.
-- `test:e2e` runs the quickstart and playground browser tests; each starts and stops its
-  own servers, so stop `dev` first.
+- `test:e2e` runs the quickstart and playground browser tests, including accessibility scans;
+  each starts and stops its own servers, so stop `dev` first.
+- `check:package` runs `publint` and Are The Types Wrong against the package.
+- `check:consumer` packs the real tarball, installs it in an isolated app, and verifies types,
+  exports, tree-shaking, and size budgets.
 - `npm.cmd run storybook` opens the component docs on **http://127.0.0.1:6006**, without
   calling an AI provider.
 - `npm.cmd run dev` runs the playground with your `.env`; without a provider, grid

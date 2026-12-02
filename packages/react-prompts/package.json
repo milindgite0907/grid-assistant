@@ -3,7 +3,15 @@
   "version": "0.0.1",
   "private": true,
   "description": "Row summaries and context-aware prompts for Fluent UI v9 data grids. Provider-neutral: you own the AI call.",
-  "keywords": ["fluentui", "react", "data-grid", "ai", "copilot", "row-summary", "prompts"],
+  "keywords": [
+    "fluentui",
+    "react",
+    "data-grid",
+    "ai",
+    "copilot",
+    "row-summary",
+    "prompts"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -11,27 +19,45 @@
     "directory": "packages/react-prompts"
   },
   "homepage": "https://milindgite0907.github.io/grid-assistant/",
-  "bugs": { "url": "https://github.com/milindgite0907/grid-assistant/issues" },
+  "bugs": {
+    "url": "https://github.com/milindgite0907/grid-assistant/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
   "main": "./dist/index.js",
+  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "files": ["dist", "README.md", "LICENSE"],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build": "npm run clean && tsc -p tsconfig.build.json",
     "test": "jest --config jest.config.cjs --runInBand",
     "test:components": "playwright test --config playwright.config.ts",
+    "check:package": "npm run build && publint && attw --pack . --profile esm-only",
+    "check:consumer": "npm run build && node scripts/consumer-check.mjs",
     "storybook": "storybook dev --host 127.0.0.1 --port 6006 --disable-telemetry",
     "build-storybook": "storybook build --disable-telemetry --output-dir storybook-static"
-  },
-  "dependencies": {
-    "@swc/helpers": "~0.5.11"
   },
   "peerDependencies": {
     "@fluentui/react-components": ">=9.70.0 <10.0.0",
     "@fluentui/react-icons": ">=2.0.204 <3.0.0",
-    "@types/react": ">=16.8.0 <20.0.0",
-    "react": ">=16.8.0 <20.0.0"
+    "@types/react": ">=18.3.1 <20.0.0",
+    "react": ">=18.3.1 <20.0.0"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
     "@fluentui-contrib/react-data-grid-react-window": "file:../../vendor/fluentui-contrib-react-data-grid-react-window-1.4.2.tgz",
     "@fluentui/react-components": "9.70.0",
     "@fluentui/react-icons": "^2.0.249",
@@ -46,6 +72,7 @@
     "@types/react-dom": "18.3.0",
     "jest": "^29.7.0",
     "jest-environment-jsdom": "^29.7.0",
+    "publint": "^0.3.25",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "storybook": "8.6.14"

@@ -45,9 +45,8 @@ npm pack --workspace=@fluentui-contrib/react-prompts   # writes fluentui-contrib
 
 Then, in your app: `npm install ./fluentui-contrib-react-prompts-0.0.1.tgz`.
 
-Peer dependencies: `react` (16.8 to 19), `@fluentui/react-components` (9.70 or newer 9.x),
-`@fluentui/react-icons` (2.0.204 or newer 2.x). Developed and tested with React 18.3
-and Fluent UI 9.70. Render the components inside a `FluentProvider`.
+See [Requirements and compatibility](#requirements-and-compatibility) for peer dependency
+ranges. Render the components inside a `FluentProvider`.
 
 ## Quick start
 
@@ -76,6 +75,82 @@ AI. The [quickstart](../../examples/quickstart/src/App.tsx) is this snippet insi
 complete, runnable grid with a stubbed AI call. The
 [full reference app](../../examples/playground/README.md) adds a real backend that works with
 OpenAI, Azure AI Foundry, GitHub Models, local models, or any JSON gateway.
+
+## Requirements and compatibility
+
+| | Supported | Verified with |
+|---|---|---|
+| React | `>=18.3.1 <20` | 18.3.1 and 19.3.1 (unit and server-render tests) |
+| `@fluentui/react-components` | `>=9.70.0 <10` | 9.70.0 |
+| `@fluentui/react-icons` | `>=2.0.204 <3` | 2.0.x |
+| Module format | ES2022 ESM only, with an `exports` map and `"sideEffects": false` | `publint` and Are The Types Wrong |
+| Browsers | Modern evergreen browsers | Chromium (Playwright) |
+
+Render the components inside a `FluentProvider`. Use a bundler (Vite, webpack, Next.js), as you
+do for Fluent UI itself. CommonJS `require` is not supported. Other React and Fluent versions in
+the supported ranges are expected to work, but only the versions above are tested.
+
+The package stays small, and `npm run check:consumer` enforces it: the packed tarball must be
+under 28 KiB, and all components together must bundle to under 8 KiB gzipped with React and Fluent
+left external. Importing only `buildPromptMessage` or `rowSummaryToMarkdown` must add no React or
+Fluent code.
+
+## Localization
+
+Every built-in string can be translated or reworded with `labels`. Pass only the entries you
+want to change. A missing or `undefined` entry keeps the English default.
+
+```tsx
+<RowSummaryHoverCard
+  title={t('ticket', { id })}
+  loadSummary={(signal) => fetchSummary(id, signal)}
+  labels={{
+    copy: t('copy'),
+    refresh: t('refresh'),
+    goodSummary: t('goodSummary'),
+    disclaimer: (model) => t('aiNote', { model }),
+    summaryFor: (title) => t('summaryFor', { title }),
+  }}
+>
+  <Button size="small">{t('summary')}</Button>
+</RowSummaryHoverCard>
+
+<PromptSparksMenu label={t('prompts')} prompts={prompts} onSubmit={send} labels={{ send: t('send') }} />
+```
+
+`RowSummaryHoverCard`, `RowSummaryDialog`, and `useRowSummary` take `RowSummaryLabels`.
+`PromptSparksMenu` and `PromptGalleryModal` take `PromptLabels`. Both default objects are exported
+(`defaultRowSummaryLabels`, `defaultPromptLabels`) so you can see every key. The menu button text is
+the `label` prop. Messages from errors that your own callbacks throw are shown as written, so
+localize those yourself; `failed` and `sendFailed` only apply when a rejection has no message.
+Prompt text, parameter labels, and the summary itself come from you and are not translated here.
+
+## Accessibility
+
+- The summary card has `role="dialog"` and an accessible name from `labels.summaryFor`. Loading,
+  errors, and the copy result are announced through live regions and alerts. Escape closes it, and
+  Enter or Space on the trigger opens it for keyboard users.
+- The feedback buttons are named, and report their state with `aria-pressed`.
+- Give your trigger button an accessible name that **contains its visible text** (WCAG 2.5.3). For a
+  button that shows "Summary", use `aria-label="Summary for TCK-1001"`, not "Summarize TCK-1001".
+  Also name your grid's selection checkboxes; the [quickstart](../../examples/quickstart/src/App.tsx)
+  shows how.
+- The quickstart's browser tests run axe-core on the page, the open summary card, and the open
+  Prompt sparks menu. Two exclusions are documented in the test: Fluent's hidden focus-management
+  placeholders, and the `region` rule for the portaled menu.
+
+Automated checks find only part of the problems. They do not replace testing with a screen reader,
+browser zoom, high-contrast mode, and real input methods. [CONTRIBUTING](../../CONTRIBUTING.md)
+lists the manual checks that are still open.
+
+## Server rendering and Next.js
+
+Every module that uses React state or Fluent components starts with `'use client'`, so you can
+import the components from a client component in the Next.js App Router. The package entry and the
+pure helpers (`buildPromptMessage`, `rowSummaryToMarkdown`) have no directive, so they also work in
+Server Components. Server rendering is tested with Node's `renderToString`: no `window` or
+`document` is needed, and no AI call is started. As with any Fluent UI app, the host must set up
+Fluent's server-rendering styles; follow Fluent UI's server-side rendering guide.
 
 ## Prompt Sparks and Prompt Gallery
 

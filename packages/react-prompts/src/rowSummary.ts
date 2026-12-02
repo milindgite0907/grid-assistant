@@ -1,4 +1,4 @@
-import type { RowSummary } from './types';
+import type { RowSummary } from './types.js';
 
 /** Markdown copy format, matching the row-summary experience in model-driven apps. */
 export function rowSummaryToMarkdown(summary: Pick<RowSummary, 'summary' | 'highlights'>): string {

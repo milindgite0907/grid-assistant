@@ -44,6 +44,27 @@ export function Dialog(): JSXElement {
   );
 }
 
+/** Every built-in string can be translated with `labels`. Missing entries keep the English default. */
+export function Translated(): JSXElement {
+  return (
+    <RowSummaryHoverCard
+      title="Commande 100"
+      loadSummary={loadSummary}
+      labels={{
+        copy: 'Copier',
+        refresh: 'Actualiser',
+        goodSummary: 'Bon résumé',
+        poorSummary: 'Mauvais résumé',
+        generating: 'Génération du résumé',
+        disclaimer: (model) => `Généré par IA${model ? ` (${model})` : ''}. Vérifiez les informations importantes.`,
+        summaryFor: (title) => `Résumé : ${title}`,
+      }}
+    >
+      <Button>Résumé (survolez-moi)</Button>
+    </RowSummaryHoverCard>
+  );
+}
+
 /** Hide buttons or the bullet points. These options apply to the card and the dialog. */
 export function Minimal(): JSXElement {
   return (

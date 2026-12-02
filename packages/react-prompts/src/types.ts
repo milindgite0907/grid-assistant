@@ -1,5 +1,6 @@
 import type * as React from 'react';
 import type { PositioningShorthand } from '@fluentui/react-components';
+import type { PromptLabels, RowSummaryLabels } from './labels.js';
 
 export type PromptParameter = {
   name: string;
@@ -57,6 +58,8 @@ export type PromptSubmissionOptions = {
   disabled?: boolean;
   getContext?: () => PromptContext;
   onSubmit: (request: PromptSubmission) => void | Promise<void>;
+  /** Translate or reword any built-in text. Missing or `undefined` entries keep the English default. */
+  labels?: Partial<PromptLabels>;
 };
 
 export type PromptSparksMenuProps = PromptSubmissionOptions & {
@@ -106,6 +109,8 @@ export type RowSummaryOptions = {
   /** Use together with `cacheKey`, for example one cache per grid and `${gridId}:${rowId}` as the key. */
   cache?: RowSummaryCache;
   cacheKey?: string;
+  /** Translate or reword any built-in text. Missing or `undefined` entries keep the English default. */
+  labels?: Partial<RowSummaryLabels>;
 };
 
 export type RowSummaryDialogProps = RowSummaryOptions & {

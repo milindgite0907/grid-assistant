@@ -2,7 +2,7 @@ import type {
   PromptContext,
   PromptDefinition,
   PromptSubmission,
-} from './types';
+} from './types.js';
 
 export function validatePrompts(prompts: readonly PromptDefinition[]): void {
   const ids = new Set<string>();

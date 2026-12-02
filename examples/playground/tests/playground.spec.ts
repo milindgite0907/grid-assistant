@@ -206,7 +206,7 @@ test('opens a row summary from the grid, then refreshes and reports provider err
   await page.goto('/');
   await page.getByLabel('Search', { exact: true }).fill('TCK-1001');
   await chooseSummaryMode(page, 'dialog');
-  await page.getByRole('button', { name: 'Summarize TCK-1001', exact: true }).click();
+  await page.getByRole('button', { name: 'Summary for TCK-1001', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText('Browser test fixture summary for TCK-1001.')).toBeVisible();
   await expect(dialog.getByText('Fixture highlight')).toBeVisible();
@@ -234,9 +234,9 @@ test('hovering the row summary action opens a card, caches it, and keeps it open
   });
   await page.goto('/');
   await page.getByLabel('Search', { exact: true }).fill('TCK-1001');
-  const trigger = page.getByRole('button', { name: 'Summarize TCK-1001', exact: true });
+  const trigger = page.getByRole('button', { name: 'Summary for TCK-1001', exact: true });
   await trigger.hover();
-  const card = page.getByRole('group', { name: /Summary:/ });
+  const card = page.getByRole('dialog', { name: /Summary:/ });
   await expect(card.getByText('Hover fixture summary 1.')).toBeVisible();
   await trigger.click();
   await expect(card.getByText('Hover fixture summary 1.')).toBeVisible();
@@ -258,7 +258,7 @@ test('the click card opens only on click and Escape closes it', async ({ page })
   await page.goto('/');
   await page.getByLabel('Search', { exact: true }).fill('TCK-1001');
   await chooseSummaryMode(page, 'click');
-  const trigger = page.getByRole('button', { name: 'Summarize TCK-1001', exact: true });
+  const trigger = page.getByRole('button', { name: 'Summary for TCK-1001', exact: true });
   await trigger.hover();
   await page.waitForTimeout(800);
   await expect(page.getByText('Click fixture summary.')).not.toBeVisible();
@@ -314,14 +314,14 @@ test('setup: a rejected connection explains itself and keeps the form usable', a
 test('features: switching capabilities off removes them from the grid and the generated code', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Search', { exact: true }).fill('TCK-1001');
-  await expect(page.getByRole('button', { name: 'Summarize TCK-1001', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Summary for TCK-1001', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Prompt sparks' })).toBeVisible();
   await page.getByRole('button', { name: 'Setup', exact: true }).click();
   const drawer = page.getByRole('dialog', { name: 'Setup' });
   await drawer.getByRole('tab', { name: 'Features' }).click();
 
   await drawer.getByLabel('Row summaries').uncheck();
-  await expect(page.getByRole('button', { name: 'Summarize TCK-1001', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Summary for TCK-1001', exact: true })).toHaveCount(0);
   await drawer.getByRole('tab', { name: 'Code' }).click();
   await expect(drawer.getByTestId('component-snippet')).not.toContainText('RowSummary');
   await expect(drawer.getByTestId('component-snippet')).toContainText('PromptSparksMenu');
@@ -342,7 +342,7 @@ test('features: switching capabilities off removes them from the grid and the ge
   await page.getByRole('button', { name: 'Setup', exact: true }).click();
   await page.getByRole('tab', { name: 'Features' }).click();
   await page.getByRole('button', { name: 'Row summaries only' }).click();
-  await expect(page.getByRole('button', { name: /^Summarize / }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Summary for / }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Prompt sparks' })).toHaveCount(0);
 });
 
@@ -357,7 +357,7 @@ test('the guided tour lists every step and marks the ones you have done', async 
   }
   await expect(page.getByTestId('tour-summary')).not.toHaveClass(/done/);
   await page.getByLabel('Search', { exact: true }).fill('TCK-1001');
-  await page.getByRole('button', { name: 'Summarize TCK-1001', exact: true }).hover();
+  await page.getByRole('button', { name: 'Summary for TCK-1001', exact: true }).hover();
   await expect(page.getByText('Tour fixture summary.')).toBeVisible();
   await expect(page.getByTestId('tour-summary')).toHaveClass(/done/);
 });

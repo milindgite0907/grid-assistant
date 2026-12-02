@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { SparkleRegular } from '@fluentui/react-icons';
 import {
@@ -12,16 +14,18 @@ import {
   MenuTrigger,
 } from '@fluentui/react-components';
 import type { JSXElement } from '@fluentui/react-components';
-import { groupSparksPrompts, validatePrompts } from '../../promptUtils';
-import type { PromptDefinition, PromptSparksMenuProps } from '../../types';
-import { usePromptSubmission } from '../../usePromptSubmission';
-import { PromptGalleryModal } from '../PromptGalleryModal/PromptGalleryModal';
+import { defaultPromptLabels, resolveLabels } from '../../labels.js';
+import { groupSparksPrompts, validatePrompts } from '../../promptUtils.js';
+import type { PromptDefinition, PromptSparksMenuProps } from '../../types.js';
+import { usePromptSubmission } from '../../usePromptSubmission.js';
+import { PromptGalleryModal } from '../PromptGalleryModal/PromptGalleryModal.js';
 
 export function PromptSparksMenu(
   props: PromptSparksMenuProps
 ): JSXElement | null {
   const { prompts, label = 'Prompts', getContext, onSubmit } = props;
   validatePrompts(prompts);
+  const labels = resolveLabels(defaultPromptLabels, props.labels);
   const { busy, error, errorId, clearError, submit } =
     usePromptSubmission(props);
   const [menuOpen, setMenuOpen] = React.useState(false);
@@ -106,7 +110,7 @@ export function PromptSparksMenu(
                     setGallery({});
                   }}
                 >
-                  Prompt Gallery...
+                  {labels.galleryMenuItem}
                 </MenuItem>
               </>
             )}
@@ -127,6 +131,7 @@ export function PromptSparksMenu(
         disabled={busy}
         getContext={getContext}
         onSubmit={onSubmit}
+        labels={props.labels}
         onDismiss={() => {
           setGallery(undefined);
         }}

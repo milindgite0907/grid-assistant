@@ -164,7 +164,7 @@ function Playground(): React.ReactElement {
     ...(summary.enabled ? [summaryColumn((row) => {
       // Keep the row from toggling selection when the summary button is used.
       const button = (
-        <Button size="small" appearance="subtle" icon={<SparkleRegular />} aria-label={`Summarize ${String(row.id)}`}
+        <Button size="small" appearance="subtle" icon={<SparkleRegular />} aria-label={`Summary for ${String(row.id)}`}
           onClick={(event) => { event.stopPropagation(); if (summary.mode === 'dialog') setSummaryRow(row); }}
           onKeyDown={(event) => event.stopPropagation()}>Summary</Button>
       );

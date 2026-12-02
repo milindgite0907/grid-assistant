@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { ChatRegular, SearchRegular } from '@fluentui/react-icons';
 import {
@@ -20,20 +22,21 @@ import {
   useId,
 } from '@fluentui/react-components';
 import type { JSXElement } from '@fluentui/react-components';
+import { defaultPromptLabels, resolveLabels } from '../../labels.js';
 import {
   formatPromptPreview,
   getParameterValues,
   hasRequiredParameters,
   searchPrompts,
   validatePrompts,
-} from '../../promptUtils';
+} from '../../promptUtils.js';
 import type {
   PromptContext,
   PromptDefinition,
   PromptGalleryModalProps,
-} from '../../types';
-import { usePromptSubmission } from '../../usePromptSubmission';
-import { useGalleryStyles } from './PromptGalleryModal.styles';
+} from '../../types.js';
+import { usePromptSubmission } from '../../usePromptSubmission.js';
+import { useGalleryStyles } from './PromptGalleryModal.styles.js';
 
 type GalleryProps = PromptGalleryModalProps & {
   initialPrompt?: PromptDefinition;
@@ -50,6 +53,7 @@ export function PromptGalleryModal(props: GalleryProps): JSXElement | null {
 function GallerySession(props: GalleryProps): JSXElement {
   const { prompts, onDismiss, getContext, initialPrompt } = props;
   validatePrompts(prompts);
+  const labels = resolveLabels(defaultPromptLabels, props.labels);
   const styles = useGalleryStyles();
   const { targetDocument } = useFluent();
   const targetWindow = targetDocument?.defaultView;
@@ -103,7 +107,7 @@ function GallerySession(props: GalleryProps): JSXElement {
       setContextError(
         reason instanceof Error && reason.message
           ? reason.message
-          : 'Unable to read prompt context.'
+          : labels.contextFailed
       );
     }
   };
@@ -149,9 +153,9 @@ function GallerySession(props: GalleryProps): JSXElement {
         aria-busy={busy}
       >
         <DialogBody className={styles.body}>
-          <DialogTitle>Prompt Gallery</DialogTitle>
+          <DialogTitle>{labels.galleryTitle}</DialogTitle>
           <DialogContent className={styles.content}>
-            <Field label="Search prompts">
+            <Field label={labels.searchPrompts}>
               <Input
                 contentBefore={<SearchRegular />}
                 value={search}
@@ -171,20 +175,20 @@ function GallerySession(props: GalleryProps): JSXElement {
               id={previewId}
               className={styles.preview}
               role="status"
-              aria-label="Prompt preview"
+              aria-label={labels.promptPreview}
             >
               {displayedPrompt
                 ? formatPromptPreview(displayedPrompt, displayedValues)
-                : 'Select/Hover a prompt to preview'}
+                : labels.previewHint}
             </div>
             {message && (
               <div id={errorId} role="alert" className={styles.error}>
                 {message}
               </div>
             )}
-            <div className={styles.grid} aria-label="Available prompts">
+            <div className={styles.grid} aria-label={labels.availablePrompts}>
               {visiblePrompts.length === 0 && (
-                <Text>No prompts found matching your search.</Text>
+                <Text>{labels.noResults}</Text>
               )}
               {visiblePrompts.map((prompt) => {
                 const parameterized = !!prompt.parameters?.length;
@@ -215,8 +219,8 @@ function GallerySession(props: GalleryProps): JSXElement {
                     </Text>
                     <Text size={200}>
                       {parameterized
-                        ? `${prompt.parameters?.length} parameter(s), ${requiredCount} required`
-                        : 'Ready to use'}
+                        ? labels.parameterSummary(prompt.parameters?.length ?? 0, requiredCount)
+                        : labels.ready}
                     </Text>
                   </Button>
                 );
@@ -248,7 +252,7 @@ function GallerySession(props: GalleryProps): JSXElement {
                         <PopoverTrigger disableButtonEnhancement>
                           {trigger}
                         </PopoverTrigger>
-                        <PopoverSurface aria-label="Prompt parameters">
+                        <PopoverSurface aria-label={labels.parametersDialog}>
                           {selected && (
                             <form
                               className={styles.form}
@@ -300,7 +304,7 @@ function GallerySession(props: GalleryProps): JSXElement {
                                   busy || !hasRequiredParameters(prompt, values)
                                 }
                               >
-                                Send Prompt
+                                {labels.send}
                               </Button>
                             </form>
                           )}
@@ -316,7 +320,7 @@ function GallerySession(props: GalleryProps): JSXElement {
           </DialogContent>
           <DialogActions>
             <Button disabled={busy} onClick={onDismiss}>
-              Close
+              {labels.close}
             </Button>
           </DialogActions>
         </DialogBody>
