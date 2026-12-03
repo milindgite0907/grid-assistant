@@ -5,7 +5,15 @@ import type { Page } from '@playwright/test';
 // Name each violation and the elements it hit, so a failure says what to fix.
 // Fluent's focus manager inserts hidden, focusable placeholder elements that axe reports as
 // aria-hidden-focus. They are part of the library's keyboard handling, so they are excluded.
+// Popups fade in, and axe reads a half-faded popup as low contrast, so reduce motion and let any
+// running animation finish first. This only matters on slow machines such as CI runners.
+test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
 async function violationsOn(page: Page, disabledRules: string[] = []): Promise<string[]> {
+  await page.evaluate(() => Promise.race([
+    Promise.allSettled(document.getAnimations().map((animation) => animation.finished)),
+    new Promise((resolve) => setTimeout(resolve, 2000)),
+  ]));
   const { violations } = await new AxeBuilder({ page }).exclude('[data-tabster-dummy]').disableRules(disabledRules).analyze();
   return violations.map((violation) => `${violation.id}: ${violation.help} -> ${violation.nodes.map((node) => node.target.join(' ')).join(' | ')}`);
 }

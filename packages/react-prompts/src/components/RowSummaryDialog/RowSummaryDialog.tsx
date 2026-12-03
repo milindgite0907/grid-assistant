@@ -1,6 +1,5 @@
 'use client';
 
-import * as React from 'react';
 import {
   Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle,
 } from '@fluentui/react-components';
