@@ -46,6 +46,9 @@
     "test": "jest --config jest.config.cjs --runInBand",
     "test:components": "playwright test --config playwright.config.ts",
     "check:package": "npm run build && publint && attw --pack . --profile esm-only",
+    "format": "prettier --write \"{src,tests,stories,component-tests,scripts,.storybook}/**/*.{ts,tsx,mjs,json}\"",
+    "format:check": "prettier --check \"{src,tests,stories,component-tests,scripts,.storybook}/**/*.{ts,tsx,mjs,json}\"",
+    "check": "npm run format:check && npm test && npm run check:package && npm run check:consumer",
     "check:consumer": "npm run build && node scripts/consumer-check.mjs",
     "storybook": "storybook dev --host 127.0.0.1 --port 6006 --disable-telemetry",
     "build-storybook": "storybook build --disable-telemetry --output-dir storybook-static"
@@ -72,6 +75,7 @@
     "@types/react-dom": "18.3.0",
     "jest": "^29.7.0",
     "jest-environment-jsdom": "^29.7.0",
+    "prettier": "^3.10.1",
     "publint": "^0.3.25",
     "react": "18.3.1",
     "react-dom": "18.3.1",

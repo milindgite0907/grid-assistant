@@ -1,6 +1,8 @@
 module.exports = {
   testEnvironment: 'jsdom',
-  testMatch: ['<rootDir>/src/**/*.test.ts', '<rootDir>/src/**/*.test.tsx'],
+  // Fluent's menus and dialogs render slowly in jsdom, especially on shared CI runners.
+  testTimeout: 20_000,
+  testMatch: ['<rootDir>/tests/**/*.test.ts', '<rootDir>/tests/**/*.test.tsx'],
   // Source files import each other with the .js extension that Node ESM requires.
   moduleNameMapper: { '^(\\.{1,2}/.*)\\.js$': '$1' },
   transform: {

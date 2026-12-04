@@ -1,8 +1,4 @@
-import type {
-  PromptContext,
-  PromptDefinition,
-  PromptSubmission,
-} from './types.js';
+import type { PromptContext, PromptDefinition, PromptSubmission } from './types.js';
 
 export function validatePrompts(prompts: readonly PromptDefinition[]): void {
   const ids = new Set<string>();
@@ -20,7 +16,7 @@ export function validatePrompts(prompts: readonly PromptDefinition[]): void {
       const name = parameter.name.toLowerCase();
       if (!name.trim() || !parameter.label.trim() || names.has(name)) {
         throw new Error(
-          `Prompt "${prompt.id}" must have unique, non-empty parameter names and labels.`
+          `Prompt "${prompt.id}" must have unique, non-empty parameter names and labels.`,
         );
       }
       names.add(name);
@@ -29,7 +25,7 @@ export function validatePrompts(prompts: readonly PromptDefinition[]): void {
 }
 
 export function groupSparksPrompts(
-  prompts: readonly PromptDefinition[]
+  prompts: readonly PromptDefinition[],
 ): Map<string, PromptDefinition[]> {
   const groups = new Map<string, PromptDefinition[]>();
   for (const prompt of prompts) {
@@ -45,20 +41,20 @@ export function groupSparksPrompts(
 
 export function searchPrompts(
   prompts: readonly PromptDefinition[],
-  search: string
+  search: string,
 ): PromptDefinition[] {
   const query = search.trim().toLowerCase();
   return prompts.filter((prompt) =>
-    [prompt.displayPrompt, prompt.shortPrompt, prompt.executePrompt].some(
-      (text) => text?.toLowerCase().includes(query)
-    )
+    [prompt.displayPrompt, prompt.shortPrompt, prompt.executePrompt].some((text) =>
+      text?.toLowerCase().includes(query),
+    ),
   );
 }
 
 export function getParameterValues(
   prompt: PromptDefinition,
   context?: PromptContext,
-  edits: Readonly<Record<string, string>> = {}
+  edits: Readonly<Record<string, string>> = {},
 ): Record<string, string> {
   const defaults = new Map(Object.entries(context?.parameterValues ?? {}));
   const entered = new Map(Object.entries(edits));
@@ -66,30 +62,27 @@ export function getParameterValues(
     (prompt.parameters ?? []).map(({ name }) => [
       name,
       entered.get(name) ?? defaults.get(name) ?? '',
-    ])
+    ]),
   );
 }
 
 export function hasRequiredParameters(
   prompt: PromptDefinition,
-  values: Readonly<Record<string, string>>
+  values: Readonly<Record<string, string>>,
 ): boolean {
   const entered = new Map(Object.entries(values));
   return (prompt.parameters ?? []).every(
-    ({ name, required }) => !required || !!entered.get(name)?.trim()
+    ({ name, required }) => !required || !!entered.get(name)?.trim(),
   );
 }
 
 export function formatPromptPreview(
   prompt: PromptDefinition,
-  values: Readonly<Record<string, string>> = {}
+  values: Readonly<Record<string, string>> = {},
 ): string {
   const entered = new Map(Object.entries(values));
   const parameters = new Map(
-    (prompt.parameters ?? []).map((parameter) => [
-      parameter.name.toLowerCase(),
-      parameter,
-    ])
+    (prompt.parameters ?? []).map((parameter) => [parameter.name.toLowerCase(), parameter]),
   );
   // Match complete placeholders once, so values are never reinterpreted as templates.
   return prompt.displayPrompt.replace(
@@ -98,22 +91,20 @@ export function formatPromptPreview(
       placeholder,
       double: string | undefined,
       single: string | undefined,
-      square: string | undefined
+      square: string | undefined,
     ) => {
-      const parameter = parameters.get(
-        (double ?? single ?? square ?? '').toLowerCase()
-      );
+      const parameter = parameters.get((double ?? single ?? square ?? '').toLowerCase());
       return parameter
         ? entered.get(parameter.name)?.trim() || `[${parameter.label}]`
         : placeholder;
-    }
+    },
   );
 }
 
 export function createPromptSubmission(
   prompt: PromptDefinition,
   context?: PromptContext,
-  edits: Readonly<Record<string, string>> = {}
+  edits: Readonly<Record<string, string>> = {},
 ): PromptSubmission {
   const values = getParameterValues(prompt, context, edits);
   if (!hasRequiredParameters(prompt, values)) {
@@ -125,7 +116,7 @@ export function createPromptSubmission(
     promptId: prompt.id,
     text: prompt.displayPrompt,
     parameters: Object.fromEntries(
-      Object.entries(values).filter(([, value]) => value.trim() !== '')
+      Object.entries(values).filter(([, value]) => value.trim() !== ''),
     ),
     context: context
       ? {
@@ -138,8 +129,7 @@ export function createPromptSubmission(
           ...(selectedIds && {
             selectedRowIds: selectedIds.slice(0, 20),
             selectedRowCount: context.selectedRowCount ?? selectedIds.length,
-            selectedRowIdsTruncated:
-              !!context.selectedRowIdsTruncated || selectedIds.length > 20,
+            selectedRowIdsTruncated: !!context.selectedRowIdsTruncated || selectedIds.length > 20,
           }),
         }
       : undefined,
@@ -149,7 +139,7 @@ export function createPromptSubmission(
 /** Optional compatibility format; structured submission is preferred. */
 export function buildPromptMessage(
   text: string,
-  parameters: Readonly<Record<string, string>> = {}
+  parameters: Readonly<Record<string, string>> = {},
 ): string {
   const suffix = Object.entries(parameters)
     .filter(([, value]) => value.trim() !== '')

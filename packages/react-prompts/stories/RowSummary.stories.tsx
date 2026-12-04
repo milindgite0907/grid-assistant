@@ -7,12 +7,19 @@ import type { RowSummary } from '../src';
 // A stand-in for your AI call, so these stories run without a backend or account.
 const loadSummary = (signal: AbortSignal): Promise<RowSummary> =>
   new Promise((resolve, reject) => {
-    const timer = setTimeout(() => resolve({
-      model: 'story stub (no AI model)',
-      summary: 'Order 100 for Contoso is open with an amount of $120.',
-      highlights: ['Below the average order of $237.', 'Contoso has 1 open order.'],
-    }), 400);
-    signal.addEventListener('abort', () => { clearTimeout(timer); reject(new Error('Aborted')); });
+    const timer = setTimeout(
+      () =>
+        resolve({
+          model: 'story stub (no AI model)',
+          summary: 'Order 100 for Contoso is open with an amount of $120.',
+          highlights: ['Below the average order of $237.', 'Contoso has 1 open order.'],
+        }),
+      400,
+    );
+    signal.addEventListener('abort', () => {
+      clearTimeout(timer);
+      reject(new Error('Aborted'));
+    });
   });
 
 /** Hover the button, or focus it and press Enter. The card also stays open while the pointer is over it. */
@@ -39,7 +46,12 @@ export function Dialog(): JSXElement {
   return (
     <>
       <Button onClick={() => setOpen(true)}>Open summary</Button>
-      <RowSummaryDialog open={open} title="Order 100" loadSummary={loadSummary} onDismiss={() => setOpen(false)} />
+      <RowSummaryDialog
+        open={open}
+        title="Order 100"
+        loadSummary={loadSummary}
+        onDismiss={() => setOpen(false)}
+      />
     </>
   );
 }
@@ -56,7 +68,8 @@ export function Translated(): JSXElement {
         goodSummary: 'Bon résumé',
         poorSummary: 'Mauvais résumé',
         generating: 'Génération du résumé',
-        disclaimer: (model) => `Généré par IA${model ? ` (${model})` : ''}. Vérifiez les informations importantes.`,
+        disclaimer: (model) =>
+          `Généré par IA${model ? ` (${model})` : ''}. Vérifiez les informations importantes.`,
         summaryFor: (title) => `Résumé : ${title}`,
       }}
     >

@@ -33,7 +33,14 @@ type Input = {
   labels?: Partial<RowSummaryLabels>;
 };
 
-export function useRowSummary({ active, loadSummary, onFeedback, cache, cacheKey, labels: overrides }: Input): RowSummaryModel {
+export function useRowSummary({
+  active,
+  loadSummary,
+  onFeedback,
+  cache,
+  cacheKey,
+  labels: overrides,
+}: Input): RowSummaryModel {
   const labels = resolveLabels(defaultRowSummaryLabels, overrides);
   const [state, setState] = React.useState<RowSummaryState>({ status: 'loading' });
   const [attempt, setAttempt] = React.useState(0);
@@ -49,7 +56,8 @@ export function useRowSummary({ active, loadSummary, onFeedback, cache, cacheKey
     if (!active) return undefined;
     setFeedback(undefined);
     setCopyStatus('');
-    const cached = !bypassCache.current && cache && cacheKey !== undefined ? cache.get(cacheKey) : undefined;
+    const cached =
+      !bypassCache.current && cache && cacheKey !== undefined ? cache.get(cacheKey) : undefined;
     bypassCache.current = false;
     if (cached) {
       setState({ status: 'ready', summary: cached });
@@ -57,21 +65,35 @@ export function useRowSummary({ active, loadSummary, onFeedback, cache, cacheKey
     }
     const controller = new AbortController();
     setState({ status: 'loading' });
-    loadRef.current(controller.signal).then((summary) => {
-      if (controller.signal.aborted) return;
-      if (cache && cacheKey !== undefined) cache.set(cacheKey, summary);
-      setState({ status: 'ready', summary });
-    }, (error: unknown) => {
-      if (controller.signal.aborted) return;
-      setState({ status: 'error', message: error instanceof Error && error.message ? error.message : labelsRef.current.failed });
-    });
+    loadRef.current(controller.signal).then(
+      (summary) => {
+        if (controller.signal.aborted) return;
+        if (cache && cacheKey !== undefined) cache.set(cacheKey, summary);
+        setState({ status: 'ready', summary });
+      },
+      (error: unknown) => {
+        if (controller.signal.aborted) return;
+        setState({
+          status: 'error',
+          message:
+            error instanceof Error && error.message ? error.message : labelsRef.current.failed,
+        });
+      },
+    );
     return () => controller.abort();
   }, [active, attempt, cache, cacheKey]);
 
   const summary = state.status === 'ready' ? state.summary : undefined;
   return {
-    state, summary, feedback, copyStatus, labels,
-    refresh: () => { bypassCache.current = true; setAttempt((value) => value + 1); },
+    state,
+    summary,
+    feedback,
+    copyStatus,
+    labels,
+    refresh: () => {
+      bypassCache.current = true;
+      setAttempt((value) => value + 1);
+    },
     copy: async () => {
       if (!summary) return;
       try {

@@ -2,31 +2,36 @@ import * as React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
-import { RowSummaryDialog } from './RowSummaryDialog/RowSummaryDialog';
-import { RowSummaryHoverCard } from './RowSummaryHoverCard/RowSummaryHoverCard';
-import type { RowSummary, RowSummaryCache, RowSummaryOptions } from '../types';
+import { RowSummaryDialog } from '../src/components/RowSummaryDialog/RowSummaryDialog';
+import { RowSummaryHoverCard } from '../src/components/RowSummaryHoverCard/RowSummaryHoverCard';
+import type { RowSummary, RowSummaryCache, RowSummaryOptions } from '../src/types';
 
 // Real focus/visibility is covered by browser tests; jsdom has no layout engine.
-jest.setTimeout(20_000);
 jest.mock('@fluentui/react-tabster', () => ({
   ...jest.requireActual<typeof import('@fluentui/react-tabster')>('@fluentui/react-tabster'),
   useModalAttributes: () => ({ modalAttributes: {}, triggerAttributes: {} }),
 }));
 
-const summary: RowSummary = { summary: 'Order 100 is open.', highlights: ['Above average.'], model: 'test-model' };
+const summary: RowSummary = {
+  summary: 'Order 100 is open.',
+  highlights: ['Above average.'],
+  model: 'test-model',
+};
 
 function provider(children: React.ReactNode) {
   return <FluentProvider theme={webLightTheme}>{children}</FluentProvider>;
 }
 
-function card(options: Partial<RowSummaryOptions> & { loadSummary?: RowSummaryOptions['loadSummary'] } = {}) {
+function card(
+  options: Partial<RowSummaryOptions> & { loadSummary?: RowSummaryOptions['loadSummary'] } = {},
+) {
   const loadSummary = options.loadSummary ?? jest.fn().mockResolvedValue(summary);
   return {
     loadSummary,
     ui: provider(
       <RowSummaryHoverCard title="Order 100" trigger="click" {...options} loadSummary={loadSummary}>
         <button>Summary</button>
-      </RowSummaryHoverCard>
+      </RowSummaryHoverCard>,
     ),
   };
 }
@@ -64,7 +69,9 @@ describe('RowSummaryHoverCard', () => {
 
   it('shows the error message, or the default text when the rejection has none', async () => {
     const user = userEvent.setup();
-    const failing = card({ loadSummary: jest.fn().mockRejectedValue(new Error('Provider unavailable')) });
+    const failing = card({
+      loadSummary: jest.fn().mockRejectedValue(new Error('Provider unavailable')),
+    });
     const { unmount } = render(failing.ui);
     await user.click(screen.getByRole('button', { name: 'Summary' }));
     expect((await screen.findByRole('alert')).textContent).toBe('Provider unavailable');
@@ -72,13 +79,20 @@ describe('RowSummaryHoverCard', () => {
     const silent = card({ loadSummary: jest.fn().mockRejectedValue('nope') });
     render(silent.ui);
     await user.click(screen.getByRole('button', { name: 'Summary' }));
-    expect((await screen.findByRole('alert')).textContent).toBe('The summary could not be generated.');
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The summary could not be generated.',
+    );
   });
 
   it('reports feedback once and honors option switches', async () => {
     const user = userEvent.setup();
     const onFeedback = jest.fn();
-    const { ui } = card({ onFeedback, showHighlights: false, showDisclaimer: false, actions: { refresh: false } });
+    const { ui } = card({
+      onFeedback,
+      showHighlights: false,
+      showDisclaimer: false,
+      actions: { refresh: false },
+    });
     render(ui);
     await user.click(screen.getByRole('button', { name: 'Summary' }));
     await screen.findByText('Order 100 is open.');
@@ -87,13 +101,21 @@ describe('RowSummaryHoverCard', () => {
     expect(screen.queryByRole('button', { name: 'Refresh' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Good summary' }));
     expect(onFeedback).toHaveBeenCalledWith('positive', summary);
-    expect(screen.getByRole('button', { name: 'Poor summary' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Poor summary' }).hasAttribute('disabled')).toBe(
+      true,
+    );
   });
 
   it('copies Markdown and reports the result, including when the clipboard is unavailable', async () => {
     const user = userEvent.setup();
-    const writeText = jest.fn().mockRejectedValueOnce(new Error('denied')).mockResolvedValue(undefined);
-    Object.defineProperty(window.navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const writeText = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('denied'))
+      .mockResolvedValue(undefined);
+    Object.defineProperty(window.navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
     const { ui } = card();
     render(ui);
     await user.click(screen.getByRole('button', { name: 'Summary' }));
@@ -108,11 +130,18 @@ describe('RowSummaryHoverCard', () => {
   it('applies translated labels everywhere and keeps the default for missing or undefined entries', async () => {
     const user = userEvent.setup();
     const writeText = jest.fn().mockResolvedValue(undefined);
-    Object.defineProperty(window.navigator, 'clipboard', { value: { writeText }, configurable: true });
+    Object.defineProperty(window.navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
     const { ui } = card({
       labels: {
-        copy: 'Copier', refresh: 'Actualiser', copied: 'Résumé copié.', goodSummary: 'Bon résumé',
-        disclaimer: (model) => `Généré par IA (${model}).`, summaryFor: (title) => `Résumé : ${title}`,
+        copy: 'Copier',
+        refresh: 'Actualiser',
+        copied: 'Résumé copié.',
+        goodSummary: 'Bon résumé',
+        disclaimer: (model) => `Généré par IA (${model}).`,
+        summaryFor: (title) => `Résumé : ${title}`,
         poorSummary: undefined,
       },
     });
@@ -132,12 +161,18 @@ describe('RowSummaryHoverCard', () => {
   it('translates the loading text and the default failure message', async () => {
     const user = userEvent.setup();
     const never = new Promise<RowSummary>(() => undefined);
-    const loading = card({ loadSummary: jest.fn().mockReturnValue(never), labels: { generating: 'Génération du résumé' } });
+    const loading = card({
+      loadSummary: jest.fn().mockReturnValue(never),
+      labels: { generating: 'Génération du résumé' },
+    });
     const { unmount } = render(loading.ui);
     await user.click(screen.getByRole('button', { name: 'Summary' }));
     expect(await screen.findByText('Génération du résumé')).toBeTruthy();
     unmount();
-    const failing = card({ loadSummary: jest.fn().mockRejectedValue('x'), labels: { failed: 'Échec du résumé.' } });
+    const failing = card({
+      loadSummary: jest.fn().mockRejectedValue('x'),
+      labels: { failed: 'Échec du résumé.' },
+    });
     render(failing.ui);
     await user.click(screen.getByRole('button', { name: 'Summary' }));
     expect((await screen.findByRole('alert')).textContent).toBe('Échec du résumé.');
@@ -149,9 +184,29 @@ describe('RowSummaryDialog', () => {
     const user = userEvent.setup();
     const loadSummary = jest.fn().mockResolvedValue(summary);
     const onDismiss = jest.fn();
-    const { rerender } = render(provider(<RowSummaryDialog open={false} title="Order 100" loadSummary={loadSummary} onDismiss={onDismiss} labels={{ close: 'Fermer' }} />));
+    const { rerender } = render(
+      provider(
+        <RowSummaryDialog
+          open={false}
+          title="Order 100"
+          loadSummary={loadSummary}
+          onDismiss={onDismiss}
+          labels={{ close: 'Fermer' }}
+        />,
+      ),
+    );
     expect(loadSummary).not.toHaveBeenCalled();
-    rerender(provider(<RowSummaryDialog open title="Order 100" loadSummary={loadSummary} onDismiss={onDismiss} labels={{ close: 'Fermer' }} />));
+    rerender(
+      provider(
+        <RowSummaryDialog
+          open
+          title="Order 100"
+          loadSummary={loadSummary}
+          onDismiss={onDismiss}
+          labels={{ close: 'Fermer' }}
+        />,
+      ),
+    );
     expect(await screen.findByText('Order 100 is open.')).toBeTruthy();
     expect(loadSummary).toHaveBeenCalledTimes(1);
     await user.click(screen.getByRole('button', { name: 'Fermer' }));

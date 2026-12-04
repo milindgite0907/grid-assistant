@@ -20,14 +20,11 @@ import type { PromptDefinition, PromptSparksMenuProps } from '../../types.js';
 import { usePromptSubmission } from '../../usePromptSubmission.js';
 import { PromptGalleryModal } from '../PromptGalleryModal/PromptGalleryModal.js';
 
-export function PromptSparksMenu(
-  props: PromptSparksMenuProps
-): JSXElement | null {
+export function PromptSparksMenu(props: PromptSparksMenuProps): JSXElement | null {
   const { prompts, label = 'Prompts', getContext, onSubmit } = props;
   validatePrompts(prompts);
   const labels = resolveLabels(defaultPromptLabels, props.labels);
-  const { busy, error, errorId, clearError, submit } =
-    usePromptSubmission(props);
+  const { busy, error, errorId, clearError, submit } = usePromptSubmission(props);
   const [menuOpen, setMenuOpen] = React.useState(false);
   React.useEffect(() => {
     if (busy) {
@@ -124,9 +121,7 @@ export function PromptSparksMenu(
       )}
       <PromptGalleryModal
         open={!!gallery}
-        prompts={
-          gallery?.initialPrompt ? [gallery.initialPrompt] : galleryPrompts
-        }
+        prompts={gallery?.initialPrompt ? [gallery.initialPrompt] : galleryPrompts}
         initialPrompt={gallery?.initialPrompt}
         disabled={busy}
         getContext={getContext}

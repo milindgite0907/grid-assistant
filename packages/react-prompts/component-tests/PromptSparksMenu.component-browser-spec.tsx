@@ -1,9 +1,6 @@
 import * as React from 'react';
 import { test, expect } from '@playwright/experimental-ct-react';
-import {
-  GalleryExample,
-  GridExample,
-} from './PromptSparksMenuExample.component-browser-spec';
+import { GalleryExample, GridExample } from './PromptSparksMenuExample.component-browser-spec';
 
 test('parameter forms remain accessible at the bottom of a narrow, scrolling gallery', async ({
   mount,
@@ -21,7 +18,7 @@ test('parameter forms remain accessible at the bottom of a narrow, scrolling gal
   await expect(send).toBeDisabled();
   await input.pressSequentially('Operations team');
   await expect(page.getByRole('status', { name: 'Prompt preview' })).toHaveText(
-    'Analyze Operations team'
+    'Analyze Operations team',
   );
   await expect(send).toBeEnabled();
   const bounds = await send.evaluate((element) => {
@@ -35,7 +32,7 @@ test('parameter forms remain accessible at the bottom of a narrow, scrolling gal
   await send.click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByTestId('request')).toContainText(
-    '"parameters":{"Audience":"Operations team"}'
+    '"parameters":{"Audience":"Operations team"}',
   );
 });
 
@@ -47,9 +44,7 @@ test('Fluent grid selection and filters appear in structured submission context'
   const row = page.getByRole('row').filter({ hasText: 'Contoso' });
   await row.click();
   await expect(row).toHaveAttribute('aria-selected', 'true');
-  await page
-    .getByRole('combobox', { name: 'Status filter' })
-    .selectOption('Open');
+  await page.getByRole('combobox', { name: 'Status filter' }).selectOption('Open');
   await page.getByRole('button', { name: 'Prompts', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Summarize selection' }).click();
   const request = page.getByRole('region', {
@@ -62,16 +57,11 @@ test('Fluent grid selection and filters appear in structured submission context'
   await expect(request).not.toContainText('"customer":');
 });
 
-test('context failures remain visible and do not dismiss the gallery', async ({
-  mount,
-  page,
-}) => {
+test('context failures remain visible and do not dismiss the gallery', async ({ mount, page }) => {
   await mount(<GalleryExample contextError />);
   await page.getByRole('button', { name: 'Analyze {Audience}' }).click();
   await expect(page.getByRole('alert')).toHaveText('Context unavailable');
-  await page
-    .getByRole('button', { name: 'Describe summary 0', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Describe summary 0', exact: true }).click();
   await expect(page.getByRole('alert')).toHaveText('Context unavailable');
   await expect(page.getByRole('dialog')).toBeVisible();
 });

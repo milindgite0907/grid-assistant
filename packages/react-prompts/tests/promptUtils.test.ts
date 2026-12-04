@@ -7,8 +7,8 @@ import {
   hasRequiredParameters,
   searchPrompts,
   validatePrompts,
-} from './promptUtils';
-import type { PromptDefinition } from './types';
+} from '../src/promptUtils';
+import type { PromptDefinition } from '../src/types';
 
 const prompt: PromptDefinition = {
   id: 'summarize',
@@ -37,7 +37,7 @@ describe('prompt utilities', () => {
     'searches all three text fields with query %s',
     (query) => {
       expect(searchPrompts([prompt], query)).toEqual([prompt]);
-    }
+    },
   );
 
   it('returns no matches for unrelated search text', () => {
@@ -46,10 +46,10 @@ describe('prompt utilities', () => {
 
   it('substitutes all placeholder formats without altering the source text', () => {
     expect(formatPromptPreview(prompt, { Customer: 'Contoso' })).toBe(
-      'Summarize Contoso, Contoso and Contoso.'
+      'Summarize Contoso, Contoso and Contoso.',
     );
     expect(formatPromptPreview(prompt)).toBe(
-      'Summarize [Customer name], [Customer name] and [Customer name].'
+      'Summarize [Customer name], [Customer name] and [Customer name].',
     );
     expect(prompt.displayPrompt).toContain('{Customer}');
   });
@@ -64,7 +64,7 @@ describe('prompt utilities', () => {
       ],
     };
     expect(formatPromptPreview(special, { a: '{a.b}', 'a.b': '$&' })).toBe(
-      '{a.b} $& {a.b} {unknown}'
+      '{a.b} $& {a.b} {unknown}',
     );
   });
 
@@ -73,8 +73,8 @@ describe('prompt utilities', () => {
       getParameterValues(
         prompt,
         { parameterValues: { Customer: 'Context', Secret: 'excluded' } },
-        { Customer: 'User', Extra: 'excluded' }
-      )
+        { Customer: 'User', Extra: 'excluded' },
+      ),
     ).toEqual({ Customer: 'User', Note: '' });
   });
 
@@ -113,10 +113,7 @@ describe('prompt utilities', () => {
       selectedRowIds: Array.from({ length: 30 }, (_, index) => index),
       selectedRowCount: 100,
     };
-    const result = createPromptSubmission(
-      { id: 'simple', displayPrompt: 'Summarize' },
-      context
-    );
+    const result = createPromptSubmission({ id: 'simple', displayPrompt: 'Summarize' }, context);
     expect(result.context?.selectedRowIds).toHaveLength(20);
     expect(result.context?.selectedRowCount).toBe(100);
     expect(result.context?.selectedRowIdsTruncated).toBe(true);
@@ -125,16 +122,14 @@ describe('prompt utilities', () => {
 
   it('formats the optional legacy text suffix and omits blank parameters', () => {
     expect(buildPromptMessage(' Summarize ', { a: '1', b: ' ' })).toBe(
-      'Summarize\n\nParameters: a: 1'
+      'Summarize\n\nParameters: a: 1',
     );
     expect(buildPromptMessage(' Summarize ')).toBe('Summarize');
   });
 
   it('rejects invalid prompt and parameter definitions explicitly', () => {
     expect(() => validatePrompts([prompt, prompt])).toThrow('Duplicate');
-    expect(() => validatePrompts([{ id: '', displayPrompt: 'Text' }])).toThrow(
-      'non-empty'
-    );
+    expect(() => validatePrompts([{ id: '', displayPrompt: 'Text' }])).toThrow('non-empty');
     expect(() =>
       validatePrompts([
         {
@@ -144,7 +139,7 @@ describe('prompt utilities', () => {
             { name: 'CUSTOMER', label: 'Two' },
           ],
         },
-      ])
+      ]),
     ).toThrow('unique');
   });
 });

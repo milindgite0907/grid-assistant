@@ -30,11 +30,7 @@ import {
   searchPrompts,
   validatePrompts,
 } from '../../promptUtils.js';
-import type {
-  PromptContext,
-  PromptDefinition,
-  PromptGalleryModalProps,
-} from '../../types.js';
+import type { PromptContext, PromptDefinition, PromptGalleryModalProps } from '../../types.js';
 import { usePromptSubmission } from '../../usePromptSubmission.js';
 import { useGalleryStyles } from './PromptGalleryModal.styles.js';
 
@@ -71,8 +67,7 @@ function GallerySession(props: GalleryProps): JSXElement {
   }>();
   const [edits, setEdits] = React.useState<Record<string, string>>({});
   const [contextError, setContextError] = React.useState<string>();
-  const { busy, error, errorId, clearError, submit } =
-    usePromptSubmission(props);
+  const { busy, error, errorId, clearError, submit } = usePromptSubmission(props);
 
   const clearTimer = React.useCallback(() => {
     if (timer.current !== undefined) {
@@ -105,9 +100,7 @@ function GallerySession(props: GalleryProps): JSXElement {
     } catch (reason) {
       setSelection(undefined);
       setContextError(
-        reason instanceof Error && reason.message
-          ? reason.message
-          : labels.contextFailed
+        reason instanceof Error && reason.message ? reason.message : labels.contextFailed,
       );
     }
   };
@@ -130,11 +123,8 @@ function GallerySession(props: GalleryProps): JSXElement {
   };
 
   const displayedPrompt = preview ?? selection?.prompt;
-  const values = selection
-    ? getParameterValues(selection.prompt, selection.context, edits)
-    : {};
-  const displayedValues =
-    displayedPrompt?.id === selection?.prompt.id ? values : {};
+  const values = selection ? getParameterValues(selection.prompt, selection.context, edits) : {};
+  const displayedValues = displayedPrompt?.id === selection?.prompt.id ? values : {};
   const message = contextError ?? error;
   const visiblePrompts = searchPrompts(prompts, search);
 
@@ -147,11 +137,7 @@ function GallerySession(props: GalleryProps): JSXElement {
         }
       }}
     >
-      <DialogSurface
-        ref={setSurface}
-        className={styles.surface}
-        aria-busy={busy}
-      >
+      <DialogSurface ref={setSurface} className={styles.surface} aria-busy={busy}>
         <DialogBody className={styles.body}>
           <DialogTitle>{labels.galleryTitle}</DialogTitle>
           <DialogContent className={styles.content}>
@@ -187,14 +173,12 @@ function GallerySession(props: GalleryProps): JSXElement {
               </div>
             )}
             <div className={styles.grid} aria-label={labels.availablePrompts}>
-              {visiblePrompts.length === 0 && (
-                <Text>{labels.noResults}</Text>
-              )}
+              {visiblePrompts.length === 0 && <Text>{labels.noResults}</Text>}
               {visiblePrompts.map((prompt) => {
                 const parameterized = !!prompt.parameters?.length;
                 const selected = selection?.prompt.id === prompt.id;
                 const requiredCount = (prompt.parameters ?? []).filter(
-                  (parameter) => parameter.required
+                  (parameter) => parameter.required,
                 ).length;
                 const trigger = (
                   <Button
@@ -214,9 +198,7 @@ function GallerySession(props: GalleryProps): JSXElement {
                     onClick={() => activate(prompt)}
                   >
                     <ChatRegular aria-hidden />
-                    <Text className={styles.cardText}>
-                      {prompt.displayPrompt}
-                    </Text>
+                    <Text className={styles.cardText}>{prompt.displayPrompt}</Text>
                     <Text size={200}>
                       {parameterized
                         ? labels.parameterSummary(prompt.parameters?.length ?? 0, requiredCount)
@@ -227,10 +209,7 @@ function GallerySession(props: GalleryProps): JSXElement {
                 return (
                   <Card
                     key={prompt.id}
-                    className={mergeClasses(
-                      styles.card,
-                      busy && styles.disabled
-                    )}
+                    className={mergeClasses(styles.card, busy && styles.disabled)}
                     onMouseEnter={() => schedulePreview(prompt)}
                     onMouseLeave={() => {
                       clearTimer();
@@ -249,9 +228,7 @@ function GallerySession(props: GalleryProps): JSXElement {
                           }
                         }}
                       >
-                        <PopoverTrigger disableButtonEnhancement>
-                          {trigger}
-                        </PopoverTrigger>
+                        <PopoverTrigger disableButtonEnhancement>{trigger}</PopoverTrigger>
                         <PopoverSurface aria-label={labels.parametersDialog}>
                           {selected && (
                             <form
@@ -260,10 +237,7 @@ function GallerySession(props: GalleryProps): JSXElement {
                               aria-busy={busy}
                               onSubmit={(event) => {
                                 event.preventDefault();
-                                if (
-                                  !busy &&
-                                  hasRequiredParameters(prompt, values)
-                                ) {
+                                if (!busy && hasRequiredParameters(prompt, values)) {
                                   void submit(prompt, edits).then((success) => {
                                     if (success) {
                                       onDismiss();
@@ -294,15 +268,11 @@ function GallerySession(props: GalleryProps): JSXElement {
                                   />
                                 </Field>
                               ))}
-                              {message && (
-                                <Text className={styles.error}>{message}</Text>
-                              )}
+                              {message && <Text className={styles.error}>{message}</Text>}
                               <Button
                                 appearance="primary"
                                 type="submit"
-                                disabled={
-                                  busy || !hasRequiredParameters(prompt, values)
-                                }
+                                disabled={busy || !hasRequiredParameters(prompt, values)}
                               >
                                 {labels.send}
                               </Button>

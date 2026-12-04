@@ -1,11 +1,5 @@
 import * as React from 'react';
-import {
-  Button,
-  Field,
-  Select,
-  Toolbar,
-  createTableColumn,
-} from '@fluentui/react-components';
+import { Button, Field, Select, Toolbar, createTableColumn } from '@fluentui/react-components';
 import type { JSXElement, TableRowId } from '@fluentui/react-components';
 import {
   DataGrid,
@@ -15,10 +9,7 @@ import {
   DataGridHeaderCell,
   DataGridRow,
 } from '@fluentui-contrib/react-data-grid-react-window';
-import type {
-  DataGridProps,
-  RowRenderer,
-} from '@fluentui-contrib/react-data-grid-react-window';
+import type { DataGridProps, RowRenderer } from '@fluentui-contrib/react-data-grid-react-window';
 import { PromptSparksMenu } from '../src';
 import type { PromptContext, PromptSubmission } from '../src';
 import { prompts } from './prompts';
@@ -64,22 +55,16 @@ const renderRow: RowRenderer<Order> = ({ item, rowId }, style) => (
 );
 
 export function Grid(): JSXElement {
-  const [selectedItems, setSelectedItems] = React.useState<Set<TableRowId>>(
-    new Set()
-  );
+  const [selectedItems, setSelectedItems] = React.useState<Set<TableRowId>>(new Set());
   const [status, setStatus] = React.useState('All');
-  const [sortState, setSortState] = React.useState<
-    NonNullable<DataGridProps['sortState']>
-  >({
+  const [sortState, setSortState] = React.useState<NonNullable<DataGridProps['sortState']>>({
     sortColumn: 'customer',
     sortDirection: 'ascending',
   });
   const [request, setRequest] = React.useState<PromptSubmission>();
   const [chatOpen, setChatOpen] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
-  const visibleOrders = orders.filter(
-    (order) => status === 'All' || order.status === status
-  );
+  const visibleOrders = orders.filter((order) => status === 'All' || order.status === status);
   const selectedOrders = orders.filter((order) => selectedItems.has(order.id));
 
   return (
@@ -103,15 +88,9 @@ export function Grid(): JSXElement {
                 : [],
             summaries: {
               selectedCount: selectedItems.size,
-              selectedAmount: selectedOrders.reduce(
-                (sum, order) => sum + order.amount,
-                0
-              ),
+              selectedAmount: selectedOrders.reduce((sum, order) => sum + order.amount, 0),
               filteredCount: visibleOrders.length,
-              filteredAmount: visibleOrders.reduce(
-                (sum, order) => sum + order.amount,
-                0
-              ),
+              filteredAmount: visibleOrders.reduce((sum, order) => sum + order.amount, 0),
             },
             parameterValues: { Audience: 'Operations team' },
           })}
@@ -158,8 +137,8 @@ export function Grid(): JSXElement {
         <section aria-label="Assistant integration example">
           <h3>Request for your assistant</h3>
           <p>
-            This example displays the request, not an AI-generated answer.
-            Replace the callback with your authorized assistant backend.
+            This example displays the request, not an AI-generated answer. Replace the callback with
+            your authorized assistant backend.
           </p>
           <pre>{JSON.stringify(request, null, 2)}</pre>
         </section>

@@ -14,6 +14,7 @@ npm.cmd run demo            # the full playground with an offline responder
 
 ```powershell
 npm.cmd run lint
+npm.cmd run format:check --workspace=@fluentui-contrib/react-prompts
 npm.cmd run build
 npm.cmd test
 npx.cmd playwright install chromium
@@ -26,11 +27,28 @@ npm.cmd run check:consumer --workspace=@fluentui-contrib/react-prompts
 CI runs the same commands, except `test:components`, which is run locally for now. Stop any running
 `dev` or `demo` server first, because the browser tests start their own on the same ports.
 
+## Package layout
+
+```text
+packages/react-prompts/
+  src/            the package source (components, hooks, labels, types, helpers)
+  tests/          unit and server-render tests (Jest)
+  component-tests/  real-browser component tests (Playwright)
+  stories/        Storybook stories, one file per group of components
+  scripts/        consumer-check.mjs, which verifies the packed tarball
+  RELEASE-CHECKLIST.md   what is verified for a release, and what is still open
+```
+
+Keep tests out of `src/`, so the build and the tarball never include them. `npm run format` applies
+the package's Prettier settings (`singleQuote`, trailing commas, 100 columns, semicolons), and
+`format:check` verifies them in CI.
+
 ## What each check protects
 
 | Check | What it catches |
 |---|---|
-| `npm test` | Component behavior in jsdom, server rendering in Node (no `window`), and the playground API. |
+| `format:check` | Style drift in the package's source, tests, stories, and scripts. |
+| `npm test` | Component behavior in jsdom (`packages/react-prompts/tests`), server rendering in Node (no `window`), and the playground API. |
 | `npm run test:components` | The prompt menu and gallery in a real browser (focus, scrolling, narrow screens). These specs live in `packages/react-prompts/component-tests`, which has its own `package.json` with `"type": "commonjs"`, because Playwright's experimental component testing cannot load them as ES modules. Keep that file. |
 | `npm run test:e2e` | The quickstart and the playground in a real browser, including axe-core accessibility scans of the page, the open summary card, and the open Prompt sparks menu. |
 | `check:package` | `publint` and Are The Types Wrong (ESM-only profile): a broken `exports` map, missing types, or a module format that bundlers cannot resolve. |
@@ -67,7 +85,9 @@ Record user-visible changes in [`packages/react-prompts/CHANGELOG.md`](packages/
 While the version is below 1.0, a breaking change bumps the minor version and a compatible fix bumps
 the patch version.
 
-The package is marked `private` and is **not published to npm**. If that changes, first confirm
+The package is marked `private` and is **not published to npm**. The
+[release checklist](packages/react-prompts/RELEASE-CHECKLIST.md) lists what is verified and what is
+still open. If that changes, first confirm
 the package name and scope, review the license and attribution in [LICENSE](LICENSE) and
 [vendor/README.md](vendor/README.md), complete the manual checks above, and run `npm audit` against
 your approved registry. To share a build without publishing, run `npm pack` as described in the
