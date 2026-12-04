@@ -1,6 +1,7 @@
 name: Pages
 
-# Publishes the quickstart (site root) and Storybook (/storybook/) to GitHub Pages.
+# Publishes the step-by-step guide (site root), the quickstart (/quickstart/), and Storybook
+# (/storybook/) to GitHub Pages.
 # One-time setup: repository Settings -> Pages -> Source: GitHub Actions.
 
 on:
@@ -29,14 +30,19 @@ jobs:
       - run: npm ci
       - name: Build Storybook
         run: npm run build-storybook
+      - name: Build the guide for a project site
+        run: npm run build --workspace=grid-assistant-guide
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
       - name: Build the quickstart for a project site
         run: npm run build --workspace=grid-assistant-quickstart
         env:
-          BASE_PATH: /${{ github.event.repository.name }}/
+          BASE_PATH: /${{ github.event.repository.name }}/quickstart/
       - name: Assemble the site
         run: |
           mkdir site
-          cp -r examples/quickstart/dist/. site/
+          cp -r examples/guide/dist/. site/
+          cp -r examples/quickstart/dist site/quickstart
           cp -r packages/react-prompts/storybook-static site/storybook
       - uses: actions/upload-pages-artifact@v3
         with:

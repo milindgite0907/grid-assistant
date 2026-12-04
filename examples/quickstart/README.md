@@ -6,7 +6,8 @@ grid with a hover-card **Summary** on each row and a **Prompt sparks** menu.
 
 **No backend and no AI account.** The summary comes from a clearly labeled stub, and the
 prompt menu shows the request your app would receive. It runs anywhere, including as a
-static site on GitHub Pages.
+static site on GitHub Pages, under `/quickstart/`. For a guided tour of every feature, see the
+[step-by-step guide](../guide/README.md).
 
 ![Hovering Summary on a ticket row](../../docs/quickstart.png)
 

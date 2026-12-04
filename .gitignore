@@ -14,3 +14,4 @@ playwright-report/
 .idea/
 .DS_Store
 .consumer-tests/
+.generated-check/

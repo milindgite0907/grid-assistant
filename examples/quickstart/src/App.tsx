@@ -102,7 +102,8 @@ export default function App(): React.ReactElement {
       {/* These links only exist on the deployed site, where Storybook is published beside this page. */}
       {import.meta.env.PROD && (
         <p>
-          <a href="./storybook/">Component docs (Storybook)</a> · <a href="https://github.com/milindgite0907/grid-assistant">Source on GitHub</a>
+          <a href="../storybook/">Component docs (Storybook)</a> · <a href="../">Step-by-step guide</a> ·{' '}
+          <a href="https://github.com/milindgite0907/grid-assistant">Source on GitHub</a>
         </p>
       )}
     </main>
