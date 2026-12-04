@@ -12,7 +12,8 @@ copy it, refresh it, or rate it, like the
 ![A hover card summarizing a support ticket, opened from the Summary action](docs/row-summary.png)
 
 **Try it, no install:**
-[Live demo](https://milindgite0907.github.io/grid-assistant/) ·
+[Step-by-step guide](https://milindgite0907.github.io/grid-assistant/) ·
+[Quickstart](https://milindgite0907.github.io/grid-assistant/quickstart/) ·
 [Component docs (Storybook)](https://milindgite0907.github.io/grid-assistant/storybook/)
 
 - **Works with any AI model.** The backend sends a JSON prompt and expects JSON
@@ -37,12 +38,26 @@ copy it, refresh it, or rate it, like the
 
 | | What it shows | Needs | Run it |
 |---|---|---|---|
-| [**Quickstart**](examples/quickstart/README.md) ([live](https://milindgite0907.github.io/grid-assistant/)) | One file: a grid with a hover-card summary and Prompt sparks. Stubbed AI. | Nothing | `npm run quickstart` |
+| [**Guide**](examples/guide/README.md) ([live](https://milindgite0907.github.io/grid-assistant/)) | **Start here.** Eleven steps, each with a live demo and copy-paste code. Use one feature or all of them, then tick what you want and copy exactly those files. Covers React, code apps, PCF, and Power Pages. | Nothing | `npm run guide` |
+| [**Quickstart**](examples/quickstart/README.md) ([live](https://milindgite0907.github.io/grid-assistant/quickstart/)) | One file: a grid with a hover-card summary and Prompt sparks. Stubbed AI. | Nothing | `npm run quickstart` |
 | [**Storybook**](packages/react-prompts/stories) ([live](https://milindgite0907.github.io/grid-assistant/storybook/)) | Every component and option in isolation. | Nothing | `npm run storybook` |
 | [**Playground**](examples/playground/README.md) | The full flow: a real backend, any AI provider, in-page setup, guided tour, feature toggles with generated code. | Node; an AI endpoint is optional | `npm run demo` |
 
-Start with the quickstart. Move to the playground when you want to connect a real
-model or see how the backend builds prompts.
+Start with the guide. Use the quickstart for the smallest possible example, and move to the
+playground when you want to connect a real model or see how the backend builds prompts.
+
+## Run the guide
+
+Requires Node **22.18+** (or Node 24+) and npm. From this repository's root:
+
+```powershell
+npm.cmd ci
+npm.cmd run guide
+```
+
+Open **http://127.0.0.1:5189** and work through the steps. There is no backend and no AI account.
+The host recipes (Power Apps code apps, PCF, Power Pages) come from Microsoft's documentation and have
+not been run inside those hosts.
 
 ## Run the quickstart
 
@@ -118,8 +133,10 @@ data policy before connecting real business data.
 
 - [packages/react-prompts](packages/react-prompts): the package. Editable component
   source, unit tests, browser component tests, and Storybook.
-- [examples/quickstart](examples/quickstart): the one-file, backend-free example that is
-  published as the live demo.
+- [examples/guide](examples/guide): the step-by-step guide, backend-free. Live demos with
+  copy-paste code, a builder, and host recipes. Published as the live site.
+- [examples/quickstart](examples/quickstart): the one-file, backend-free example. Published
+  under `/quickstart/`.
 - [examples/playground](examples/playground): the full reference app. React grid
   integration, local API, fictional support-ticket and order data, shared contracts, and
   end-to-end tests.
@@ -147,10 +164,11 @@ npm.cmd run check:package --workspace=@fluentui-contrib/react-prompts
 npm.cmd run check:consumer --workspace=@fluentui-contrib/react-prompts
 ```
 
-- `build` emits the package's JavaScript/declarations and builds both examples.
-- `test` runs the package's Jest tests (including server rendering) and the playground's Node API tests.
+- `build` emits the package's JavaScript/declarations and builds the guide, quickstart, and playground.
+- `test` runs the package's Jest tests (including server rendering), the playground's Node API tests,
+  and the guide's generator test, which type-checks every combination of copyable code.
 - `test:components` runs the component's real-browser Chromium tests.
-- `test:e2e` runs the quickstart and playground browser tests, including accessibility scans;
+- `test:e2e` runs the guide, quickstart, and playground browser tests, including accessibility scans;
   each starts and stops its own servers, so stop `dev` first.
 - `check:package` runs `publint` and Are The Types Wrong against the package.
 - `check:consumer` packs the real tarball, installs it in an isolated app, and verifies types,
@@ -170,10 +188,10 @@ hosting. Read its guide before connecting real business data or exposing it.
 
 ### Publishing the live demo
 
-The [Pages workflow](.github/workflows/pages.yml) builds the quickstart and Storybook on
-every push to `main` and publishes them to GitHub Pages: the quickstart at the site root
-and Storybook under `/storybook/`. In the repository settings, set **Pages → Source** to
-**GitHub Actions** once. The playground needs a backend, so it runs locally only.
+The [Pages workflow](.github/workflows/pages.yml) builds the guide, the quickstart, and Storybook on
+every push to `main` and publishes them to GitHub Pages: the guide at the site root, the quickstart
+under `/quickstart/`, and Storybook under `/storybook/`. In the repository settings, set **Pages →
+Source** to **GitHub Actions** once. The playground needs a backend, so it runs locally only.
 
 ## Attribution and license
 

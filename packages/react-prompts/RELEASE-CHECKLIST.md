@@ -72,7 +72,9 @@ components never call an AI service or read grid data.
       accessibility, server rendering, and examples.
 - [x] CHANGELOG and the SemVer policy (breaking changes bump the minor version below 1.0).
 - [x] CONTRIBUTING with what each check protects and the open manual checks.
-- [x] Live quickstart and Storybook published with GitHub Pages.
+- [x] Live guide, quickstart, and Storybook published with GitHub Pages.
+- [x] Step-by-step guide whose copyable code is the code it runs; every feature combination of the
+      generated code is type-checked.
 - [x] Quickstart example in one file; full reference app with a real backend.
 
 ## 6. Release

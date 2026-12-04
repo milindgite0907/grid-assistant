@@ -13,7 +13,8 @@ read your data. **You own the AI call.**
 ![Hovering Summary on a ticket row opens a card with a short overview, highlights, and Copy, Refresh, and feedback buttons](../../docs/quickstart.png)
 
 **Try it:**
-[Live demo](https://milindgite0907.github.io/grid-assistant/) ·
+[Step-by-step guide](https://milindgite0907.github.io/grid-assistant/) ·
+[Quickstart](https://milindgite0907.github.io/grid-assistant/quickstart/) ·
 [Component docs (Storybook)](https://milindgite0907.github.io/grid-assistant/storybook/) ·
 [Quickstart source (one file)](../../examples/quickstart/src/App.tsx) ·
 [Full reference app](../../examples/playground/README.md)
@@ -344,7 +345,8 @@ and copy status, for custom surfaces. See the
 
 | Example | Shows | Needs |
 |---|---|---|
-| [Quickstart](../../examples/quickstart) ([live](https://milindgite0907.github.io/grid-assistant/)) | One file: a grid with a hover-card summary and Prompt sparks. | Nothing. No backend, no AI account. |
+| [Guide](../../examples/guide/README.md) ([live](https://milindgite0907.github.io/grid-assistant/)) | **Start here.** Eleven steps with live demos and copy-paste code, for one feature or all of them, plus recipes for React, Power Apps code apps, PCF, and Power Pages. | Nothing. No backend, no AI account. |
+| [Quickstart](../../examples/quickstart) ([live](https://milindgite0907.github.io/grid-assistant/quickstart/)) | One file: a grid with a hover-card summary and Prompt sparks. | Nothing. No backend, no AI account. |
 | [Storybook](./stories) ([live](https://milindgite0907.github.io/grid-assistant/storybook/)) | Each component and its options in isolation. | Nothing. |
 | [Playground](../../examples/playground/README.md) | The full flow: real backend, any AI provider, in-page setup, guided tour, feature toggles with generated code. | Node and, optionally, an AI endpoint. Runs locally. |
 

@@ -50,7 +50,8 @@ the package's Prettier settings (`singleQuote`, trailing commas, 100 columns, se
 | `format:check` | Style drift in the package's source, tests, stories, and scripts. |
 | `npm test` | Component behavior in jsdom (`packages/react-prompts/tests`), server rendering in Node (no `window`), and the playground API. |
 | `npm run test:components` | The prompt menu and gallery in a real browser (focus, scrolling, narrow screens). These specs live in `packages/react-prompts/component-tests`, which has its own `package.json` with `"type": "commonjs"`, because Playwright's experimental component testing cannot load them as ES modules. Keep that file. |
-| `npm run test:e2e` | The quickstart and the playground in a real browser, including axe-core accessibility scans of the page, the open summary card, and the open Prompt sparks menu. |
+| `npm run test:e2e` | The guide, the quickstart, and the playground in a real browser, including axe-core accessibility scans of every guide step, the open summary card, and the open Prompt sparks menu. |
+| `npm test` (guide) | `examples/guide/tests/generate.test.ts` generates every combination of features, writes each into a scratch project, and compiles them all under strict TypeScript. If you change a file in `examples/guide/src/features`, this proves the code people copy still compiles. |
 | `check:package` | `publint` and Are The Types Wrong (ESM-only profile): a broken `exports` map, missing types, or a module format that bundlers cannot resolve. |
 | `check:consumer` | Packs the real tarball, unpacks it into an isolated app, type-checks and bundles that app, and verifies the public exports, the `'use client'` boundaries, tree-shaking, and the size budgets. It also proves the types are enforced, by requiring a deliberately wrong prop to fail. |
 
