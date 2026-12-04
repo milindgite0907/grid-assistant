@@ -2,7 +2,12 @@
 
 import * as React from 'react';
 import {
-  Popover, PopoverSurface, PopoverTrigger, Text, makeStyles, tokens,
+  Popover,
+  PopoverSurface,
+  PopoverTrigger,
+  Text,
+  makeStyles,
+  tokens,
 } from '@fluentui/react-components';
 import type { JSXElement } from '@fluentui/react-components';
 import { useRowSummary } from '../../useRowSummary.js';
@@ -12,14 +17,27 @@ import { RowSummaryBody, RowSummaryButtons } from '../RowSummaryParts.js';
 const useStyles = makeStyles({
   surface: { width: '360px', maxWidth: '90vw', padding: tokens.spacingHorizontalL },
   title: { display: 'block', marginBottom: tokens.spacingVerticalXS },
-  actions: { display: 'flex', flexWrap: 'wrap', gap: tokens.spacingHorizontalXS, marginTop: tokens.spacingVerticalS },
+  actions: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: tokens.spacingHorizontalXS,
+    marginTop: tokens.spacingVerticalS,
+  },
 });
 
 /** Opens an AI summary card next to any focusable trigger, on hover or click. */
 export function RowSummaryHoverCard(props: RowSummaryHoverCardProps): JSXElement {
   const {
-    title, children, trigger = 'hover', openDelayMs = 350, closeDelayMs = 300, placement = 'before',
-    disabled, actions, showHighlights, showDisclaimer,
+    title,
+    children,
+    trigger = 'hover',
+    openDelayMs = 350,
+    closeDelayMs = 300,
+    placement = 'before',
+    disabled,
+    actions,
+    showHighlights,
+    showDisclaimer,
   } = props;
   const styles = useStyles();
   const [open, setOpen] = React.useState(false);
@@ -63,10 +81,22 @@ export function RowSummaryHoverCard(props: RowSummaryHoverCardProps): JSXElement
       }}
     >
       <PopoverTrigger disableButtonEnhancement>{triggerElement}</PopoverTrigger>
-      <PopoverSurface role="dialog" className={styles.surface} aria-label={model.labels.summaryFor(title)}>
-        <Text weight="semibold" className={styles.title}>{title}</Text>
-        <RowSummaryBody model={model} showHighlights={showHighlights} showDisclaimer={showDisclaimer} />
-        <div className={styles.actions}><RowSummaryButtons model={model} actions={actions} /></div>
+      <PopoverSurface
+        role="dialog"
+        className={styles.surface}
+        aria-label={model.labels.summaryFor(title)}
+      >
+        <Text weight="semibold" className={styles.title}>
+          {title}
+        </Text>
+        <RowSummaryBody
+          model={model}
+          showHighlights={showHighlights}
+          showDisclaimer={showDisclaimer}
+        />
+        <div className={styles.actions}>
+          <RowSummaryButtons model={model} actions={actions} />
+        </div>
       </PopoverSurface>
     </Popover>
   );

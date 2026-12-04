@@ -2,9 +2,9 @@ import * as React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
-import { PromptSparksMenu } from './PromptSparksMenu/PromptSparksMenu';
-import { resolveLabels, defaultPromptLabels } from '../labels';
-import type { PromptDefinition } from '../types';
+import { PromptSparksMenu } from '../src/components/PromptSparksMenu/PromptSparksMenu';
+import { resolveLabels, defaultPromptLabels } from '../src/labels';
+import type { PromptDefinition } from '../src/types';
 
 // Real focus/visibility is covered by browser tests; jsdom has no layout engine.
 jest.mock('@fluentui/react-tabster', () => ({
@@ -15,7 +15,11 @@ jest.mock('@fluentui/react-tabster', () => ({
 const prompts: PromptDefinition[] = [
   { id: 'quick', displayPrompt: 'Count rows', showInSparks: true },
   { id: 'simple', displayPrompt: 'Describe the grid' },
-  { id: 'audience', displayPrompt: 'Summarize for {Audience}', parameters: [{ name: 'Audience', label: 'Audience', required: true }] },
+  {
+    id: 'audience',
+    displayPrompt: 'Summarize for {Audience}',
+    parameters: [{ name: 'Audience', label: 'Audience', required: true }],
+  },
 ];
 
 const french = {
@@ -26,7 +30,8 @@ const french = {
   previewHint: 'Sélectionnez un prompt',
   availablePrompts: 'Prompts disponibles',
   noResults: 'Aucun prompt trouvé.',
-  parameterSummary: (parameters: number, required: number) => `${parameters} paramètre(s), ${required} requis`,
+  parameterSummary: (parameters: number, required: number) =>
+    `${parameters} paramètre(s), ${required} requis`,
   ready: 'Prêt à l’emploi',
   parametersDialog: 'Paramètres du prompt',
   send: 'Envoyer',
@@ -41,7 +46,11 @@ function provider(children: React.ReactNode) {
 describe('prompt labels', () => {
   it('translates the menu, the gallery, and its parameter form', async () => {
     const user = userEvent.setup();
-    render(provider(<PromptSparksMenu label="Invites" prompts={prompts} onSubmit={jest.fn()} labels={french} />));
+    render(
+      provider(
+        <PromptSparksMenu label="Invites" prompts={prompts} onSubmit={jest.fn()} labels={french} />,
+      ),
+    );
     await user.click(screen.getByRole('button', { name: 'Invites' }));
     await user.click(screen.getByRole('menuitem', { name: 'Galerie de prompts…' }));
     expect(await screen.findByRole('dialog')).toBeTruthy();
@@ -63,14 +72,27 @@ describe('prompt labels', () => {
 
   it('uses the translated fallback only when the rejection has no message', async () => {
     const user = userEvent.setup();
-    const onSubmit = jest.fn().mockRejectedValueOnce('no message').mockRejectedValueOnce(new Error('Assistant unavailable'));
-    render(provider(<PromptSparksMenu prompts={prompts} onSubmit={onSubmit} labels={{ sendFailed: french.sendFailed }} />));
+    const onSubmit = jest
+      .fn()
+      .mockRejectedValueOnce('no message')
+      .mockRejectedValueOnce(new Error('Assistant unavailable'));
+    render(
+      provider(
+        <PromptSparksMenu
+          prompts={prompts}
+          onSubmit={onSubmit}
+          labels={{ sendFailed: french.sendFailed }}
+        />,
+      ),
+    );
     await user.click(screen.getByRole('button', { name: 'Prompts' }));
     await user.click(screen.getByRole('menuitem', { name: 'Count rows' }));
     expect((await screen.findByRole('alert')).textContent).toBe('Envoi impossible.');
     await user.click(screen.getByRole('button', { name: 'Prompts' }));
     await user.click(screen.getByRole('menuitem', { name: 'Count rows' }));
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Assistant unavailable'));
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toBe('Assistant unavailable'),
+    );
   });
 
   it('keeps English for entries that are missing or undefined', () => {

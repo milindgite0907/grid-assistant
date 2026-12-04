@@ -1,22 +1,14 @@
 import * as React from 'react';
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
-import { PromptSparksMenu } from './PromptSparksMenu';
-import { PromptGalleryModal } from '../PromptGalleryModal/PromptGalleryModal';
-import type { PromptDefinition, PromptSubmission } from '../../types';
+import { PromptSparksMenu } from '../src/components/PromptSparksMenu/PromptSparksMenu';
+import { PromptGalleryModal } from '../src/components/PromptGalleryModal/PromptGalleryModal';
+import type { PromptDefinition, PromptSubmission } from '../src/types';
 
 // Real focus/visibility is covered by browser tests; jsdom has no layout engine.
 jest.mock('@fluentui/react-tabster', () => ({
-  ...jest.requireActual<typeof import('@fluentui/react-tabster')>(
-    '@fluentui/react-tabster'
-  ),
+  ...jest.requireActual<typeof import('@fluentui/react-tabster')>('@fluentui/react-tabster'),
   useModalAttributes: () => ({ modalAttributes: {}, triggerAttributes: {} }),
 }));
 
@@ -62,15 +54,13 @@ describe('PromptSparksMenu', () => {
           prompts={prompts}
           getContext={() => ({ gridId: 'orders', selectedRowIds })}
           onSubmit={onSubmit}
-        />
-      )
+        />,
+      ),
     );
     await user.click(screen.getByRole('button', { name: 'Prompts' }));
     expect(screen.getByText('Selection')).toBeTruthy();
     expect(screen.getByText('Other')).toBeTruthy();
-    expect(
-      screen.queryByRole('menuitem', { name: 'Summarize {Customer}' })
-    ).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Summarize {Customer}' })).toBeNull();
     selectedRowIds = [2, 3];
     await user.click(screen.getByRole('menuitem', { name: 'Count selection' }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
@@ -78,29 +68,21 @@ describe('PromptSparksMenu', () => {
       expect.objectContaining({
         promptId: 'quick',
         context: expect.objectContaining({ selectedRowIds: [2, 3] }),
-      })
+      }),
     );
   });
 
   it('opens only non-Sparks gallery prompts and restores trigger focus on close', async () => {
     const user = userEvent.setup();
-    render(
-      provider(<PromptSparksMenu prompts={prompts} onSubmit={jest.fn()} />)
-    );
+    render(provider(<PromptSparksMenu prompts={prompts} onSubmit={jest.fn()} />));
     await user.click(screen.getByRole('button', { name: 'Prompts' }));
-    await user.click(
-      screen.getByRole('menuitem', { name: 'Prompt Gallery...' })
-    );
+    await user.click(screen.getByRole('menuitem', { name: 'Prompt Gallery...' }));
     expect(await screen.findByRole('dialog')).toBeTruthy();
-    expect(
-      screen.queryByRole('button', { name: 'Count the selected rows' })
-    ).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Count the selected rows' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Close' }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull();
-      expect(document.activeElement).toBe(
-        screen.getByRole('button', { name: 'Prompts' })
-      );
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Prompts' }));
     });
   });
 
@@ -109,29 +91,18 @@ describe('PromptSparksMenu', () => {
     const onSubmit = jest.fn();
     render(
       provider(
-        <PromptSparksMenu
-          prompts={[{ ...prompts[2], showInSparks: true }]}
-          onSubmit={onSubmit}
-        />
-      )
+        <PromptSparksMenu prompts={[{ ...prompts[2], showInSparks: true }]} onSubmit={onSubmit} />,
+      ),
     );
     await user.click(screen.getByRole('button', { name: 'Prompts' }));
-    await user.click(
-      screen.getByRole('menuitem', { name: 'Summarize {Customer}' })
-    );
+    await user.click(screen.getByRole('menuitem', { name: 'Summarize {Customer}' }));
     expect(await screen.findByLabelText(/^Customer/)).toBeTruthy();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it('disables the trigger while externally busy', () => {
-    render(
-      provider(
-        <PromptSparksMenu prompts={prompts} disabled onSubmit={jest.fn()} />
-      )
-    );
-    expect(
-      screen.getByRole('button', { name: 'Prompts' }).hasAttribute('disabled')
-    ).toBe(true);
+    render(provider(<PromptSparksMenu prompts={prompts} disabled onSubmit={jest.fn()} />));
+    expect(screen.getByRole('button', { name: 'Prompts' }).hasAttribute('disabled')).toBe(true);
   });
 
   it('blocks duplicate async submissions and shows failures with retry available', async () => {
@@ -143,26 +114,17 @@ describe('PromptSparksMenu', () => {
       () =>
         new Promise<void>((_, reject) => {
           rejectSubmission = reject;
-        })
+        }),
     );
-    render(
-      provider(<PromptSparksMenu prompts={prompts} onSubmit={onSubmit} />)
-    );
+    render(provider(<PromptSparksMenu prompts={prompts} onSubmit={onSubmit} />));
     await user.click(screen.getByRole('button', { name: 'Prompts' }));
     await user.click(screen.getByRole('menuitem', { name: 'Count selection' }));
     await user.click(screen.getByRole('button', { name: 'Prompts' }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
-    expect(
-      screen.getByRole('button', { name: 'Prompts' }).hasAttribute('disabled')
-    ).toBe(true);
+    expect(screen.getByRole('button', { name: 'Prompts' }).hasAttribute('disabled')).toBe(true);
     await act(async () => rejectSubmission(new Error('Assistant unavailable')));
-    expect(await screen.findByRole('alert')).toHaveProperty(
-      'textContent',
-      'Assistant unavailable'
-    );
-    expect(
-      screen.getByRole('button', { name: 'Prompts' }).hasAttribute('disabled')
-    ).toBe(false);
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Assistant unavailable');
+    expect(screen.getByRole('button', { name: 'Prompts' }).hasAttribute('disabled')).toBe(false);
   });
 });
 
@@ -176,31 +138,15 @@ describe('PromptGalleryModal', () => {
       onSubmit: jest.fn(),
       onDismiss: jest.fn(),
     };
-    const { rerender } = render(
-      provider(<PromptGalleryModal {...props} open />)
-    );
-    await user.type(
-      screen.getByRole('textbox', { name: 'Search prompts' }),
-      'HIDDEN'
-    );
-    expect(
-      screen.getByRole('button', { name: 'Summarize {Customer}' })
-    ).toBeTruthy();
-    expect(
-      screen.queryByRole('button', { name: 'Describe the grid' })
-    ).toBeNull();
-    await user.type(
-      screen.getByRole('textbox', { name: 'Search prompts' }),
-      ' missing'
-    );
-    expect(
-      screen.getByText('No prompts found matching your search.')
-    ).toBeTruthy();
+    const { rerender } = render(provider(<PromptGalleryModal {...props} open />));
+    await user.type(screen.getByRole('textbox', { name: 'Search prompts' }), 'HIDDEN');
+    expect(screen.getByRole('button', { name: 'Summarize {Customer}' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Describe the grid' })).toBeNull();
+    await user.type(screen.getByRole('textbox', { name: 'Search prompts' }), ' missing');
+    expect(screen.getByText('No prompts found matching your search.')).toBeTruthy();
     rerender(provider(<PromptGalleryModal {...props} open={false} />));
     rerender(provider(<PromptGalleryModal {...props} open />));
-    expect(
-      screen.getByRole('textbox', { name: 'Search prompts' })
-    ).toHaveProperty('value', '');
+    expect(screen.getByRole('textbox', { name: 'Search prompts' })).toHaveProperty('value', '');
   });
 
   it('sends a parameterless prompt immediately and dismisses after success', async () => {
@@ -214,12 +160,12 @@ describe('PromptGalleryModal', () => {
           prompts={galleryPrompts}
           onSubmit={onSubmit}
           onDismiss={onDismiss}
-        />
-      )
+        />,
+      ),
     );
     await user.click(screen.getByRole('button', { name: 'Describe the grid' }));
     expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({ promptId: 'simple', parameters: {} })
+      expect.objectContaining({ promptId: 'simple', parameters: {} }),
     );
     await waitFor(() => expect(onDismiss).toHaveBeenCalledTimes(1));
   });
@@ -239,21 +185,17 @@ describe('PromptGalleryModal', () => {
             selectedRowIds: [currentId],
             parameterValues: { Customer: 'Context customer' },
           })}
-        />
-      )
+        />,
+      ),
     );
-    act(() =>
-      screen.getByRole('button', { name: 'Summarize {Customer}' }).focus()
-    );
+    act(() => screen.getByRole('button', { name: 'Summarize {Customer}' }).focus());
     await user.keyboard('{Enter}');
     const input = await screen.findByLabelText(/^Customer/);
     expect(input).toHaveProperty('value', 'Context customer');
     fireEvent.change(input, { target: { value: ' ' } });
     expect(screen.getByText('Send Prompt').hasAttribute('disabled')).toBe(true);
     fireEvent.change(input, { target: { value: 'User customer' } });
-    expect(screen.getByLabelText('Prompt preview').textContent).toBe(
-      'Summarize User customer'
-    );
+    expect(screen.getByLabelText('Prompt preview').textContent).toBe('Summarize User customer');
     currentId = 2;
     fireEvent.click(screen.getByText('Send Prompt'));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
@@ -262,7 +204,7 @@ describe('PromptGalleryModal', () => {
         text: 'Summarize {Customer}',
         parameters: { Customer: 'User customer' },
         context: expect.objectContaining({ selectedRowIds: [2] }),
-      })
+      }),
     );
   });
 
@@ -279,19 +221,13 @@ describe('PromptGalleryModal', () => {
           getContext={() => {
             throw new Error('Context unavailable');
           }}
-        />
-      )
+        />,
+      ),
     );
-    await user.click(
-      screen.getByRole('button', { name: 'Summarize {Customer}' })
-    );
-    expect(
-      (await screen.findByText('Context unavailable')).getAttribute('role')
-    ).toBe('alert');
+    await user.click(screen.getByRole('button', { name: 'Summarize {Customer}' }));
+    expect((await screen.findByText('Context unavailable')).getAttribute('role')).toBe('alert');
     await user.click(screen.getByRole('button', { name: 'Describe the grid' }));
-    expect(
-      (await screen.findByText('Context unavailable')).getAttribute('role')
-    ).toBe('alert');
+    expect((await screen.findByText('Context unavailable')).getAttribute('role')).toBe('alert');
     expect(onDismiss).not.toHaveBeenCalled();
   });
 
@@ -309,8 +245,8 @@ describe('PromptGalleryModal', () => {
           prompts={galleryPrompts}
           onSubmit={onSubmit}
           onDismiss={onDismiss}
-        />
-      )
+        />,
+      ),
     );
     await user.click(screen.getByRole('button', { name: 'Describe the grid' }));
     expect(await screen.findByText('Assistant unavailable')).toBeTruthy();
@@ -329,9 +265,7 @@ describe('PromptGalleryModal', () => {
       onSubmit: jest.fn(),
     };
     const { rerender } = render(provider(<PromptGalleryModal {...props} />));
-    await user.click(
-      screen.getByRole('button', { name: 'Summarize {Customer}' })
-    );
+    await user.click(screen.getByRole('button', { name: 'Summarize {Customer}' }));
     fireEvent.change(await screen.findByLabelText(/^Customer/), {
       target: { value: 'Customer' },
     });
@@ -355,8 +289,8 @@ describe('PromptGalleryModal', () => {
             prompts={galleryPrompts}
             onDismiss={jest.fn()}
             onSubmit={jest.fn()}
-          />
-        )
+          />,
+        ),
       );
       const card = screen.getByRole('button', {
         name: 'Describe the grid',
@@ -366,23 +300,23 @@ describe('PromptGalleryModal', () => {
       }
       fireEvent.mouseEnter(card);
       act(() => jest.advanceTimersByTime(299));
-      expect(
-        screen.getByRole('status', { name: 'Prompt preview' }).textContent
-      ).toBe('Select/Hover a prompt to preview');
+      expect(screen.getByRole('status', { name: 'Prompt preview' }).textContent).toBe(
+        'Select/Hover a prompt to preview',
+      );
       act(() => jest.advanceTimersByTime(1));
-      expect(
-        screen.getByRole('status', { name: 'Prompt preview' }).textContent
-      ).toBe('Describe the grid');
+      expect(screen.getByRole('status', { name: 'Prompt preview' }).textContent).toBe(
+        'Describe the grid',
+      );
       fireEvent.mouseLeave(card);
-      expect(
-        screen.getByRole('status', { name: 'Prompt preview' }).textContent
-      ).toBe('Select/Hover a prompt to preview');
+      expect(screen.getByRole('status', { name: 'Prompt preview' }).textContent).toBe(
+        'Select/Hover a prompt to preview',
+      );
       fireEvent.mouseEnter(card);
       fireEvent.mouseLeave(card);
       act(() => jest.advanceTimersByTime(300));
-      expect(
-        screen.getByRole('status', { name: 'Prompt preview' }).textContent
-      ).toBe('Select/Hover a prompt to preview');
+      expect(screen.getByRole('status', { name: 'Prompt preview' }).textContent).toBe(
+        'Select/Hover a prompt to preview',
+      );
       fireEvent.mouseEnter(card);
       unmount();
       act(() => jest.advanceTimersByTime(300));

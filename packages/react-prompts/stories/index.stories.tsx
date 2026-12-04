@@ -14,9 +14,7 @@ export function Default(): JSXElement {
     <>
       <PromptSparksMenu prompts={prompts} onSubmit={setRequest} />
       <pre aria-label="Submitted request">
-        {request
-          ? JSON.stringify(request, null, 2)
-          : 'No prompt submitted yet.'}
+        {request ? JSON.stringify(request, null, 2) : 'No prompt submitted yet.'}
       </pre>
     </>
   );

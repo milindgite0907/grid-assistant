@@ -11,10 +11,7 @@ export function usePromptSubmission(options: PromptSubmissionOptions): {
   error: string | undefined;
   errorId: string;
   clearError: () => void;
-  submit: (
-    prompt: PromptDefinition,
-    edits?: Readonly<Record<string, string>>
-  ) => Promise<boolean>;
+  submit: (prompt: PromptDefinition, edits?: Readonly<Record<string, string>>) => Promise<boolean>;
 } {
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string>();
@@ -30,7 +27,7 @@ export function usePromptSubmission(options: PromptSubmissionOptions): {
 
   const submit = async (
     prompt: PromptDefinition,
-    edits?: Readonly<Record<string, string>>
+    edits?: Readonly<Record<string, string>>,
   ): Promise<boolean> => {
     if (options.disabled || inFlight.current) {
       return false;
@@ -39,11 +36,7 @@ export function usePromptSubmission(options: PromptSubmissionOptions): {
     setPending(true);
     setError(undefined);
     try {
-      const request = createPromptSubmission(
-        prompt,
-        options.getContext?.(),
-        edits
-      );
+      const request = createPromptSubmission(prompt, options.getContext?.(), edits);
       await options.onSubmit(request);
       return mounted.current;
     } catch (reason) {
@@ -51,7 +44,7 @@ export function usePromptSubmission(options: PromptSubmissionOptions): {
         setError(
           reason instanceof Error && reason.message
             ? reason.message
-            : resolveLabels(defaultPromptLabels, options.labels).sendFailed
+            : resolveLabels(defaultPromptLabels, options.labels).sendFailed,
         );
       }
       return false;

@@ -17,11 +17,7 @@ const galleryPrompts: PromptDefinition[] = [
   },
 ];
 
-export function GalleryExample({
-  contextError = false,
-}: {
-  contextError?: boolean;
-}): JSXElement {
+export function GalleryExample({ contextError = false }: { contextError?: boolean }): JSXElement {
   const [open, setOpen] = React.useState(true);
   const [request, setRequest] = React.useState<PromptSubmission>();
   return (

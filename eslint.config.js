@@ -13,7 +13,7 @@ export default tseslint.config(
     rules: { ...reactHooks.configs.recommended.rules },
   },
   {
-    files: ['packages/**/*.test.{ts,tsx}'],
+    files: ['packages/**/tests/**/*.{ts,tsx}', 'packages/**/*.test.{ts,tsx}'],
     languageOptions: { globals: globals.jest },
   },
 );
