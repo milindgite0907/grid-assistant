@@ -1,8 +1,15 @@
 'use client';
 
 import * as React from 'react';
-import { ChatRegular, SearchRegular } from '@fluentui/react-icons';
 import {
+  ChevronRight20Regular,
+  Edit20Regular,
+  SearchRegular,
+  Send20Regular,
+  Sparkle24Regular,
+} from '@fluentui/react-icons';
+import {
+  Badge,
   Button,
   Card,
   Dialog,
@@ -32,6 +39,8 @@ import {
 } from '../../promptUtils.js';
 import type { PromptContext, PromptDefinition, PromptGalleryModalProps } from '../../types.js';
 import { usePromptSubmission } from '../../usePromptSubmission.js';
+import { usePromptDialogStyles } from '../PromptDialog.styles.js';
+import { PromptSubmissionNotice } from '../PromptSubmissionNotice.js';
 import { useGalleryStyles } from './PromptGalleryModal.styles.js';
 
 type GalleryProps = PromptGalleryModalProps & {
@@ -49,14 +58,16 @@ export function PromptGalleryModal(props: GalleryProps): JSXElement | null {
 function GallerySession(props: GalleryProps): JSXElement {
   const { prompts, onDismiss, getContext, initialPrompt } = props;
   validatePrompts(prompts);
-  const labels = resolveLabels(defaultPromptLabels, props.labels);
+  const labels = resolveLabels<typeof defaultPromptLabels>(defaultPromptLabels, props.labels);
   const styles = useGalleryStyles();
+  const dialogStyles = usePromptDialogStyles();
   const { targetDocument } = useFluent();
   const targetWindow = targetDocument?.defaultView;
   const timer = React.useRef<number | undefined>(undefined);
   const initialOpened = React.useRef(false);
   const previewId = useId('prompt-preview');
   const formId = useId('prompt-parameters');
+  const promptKindId = useId('prompt-kind');
   const [search, setSearch] = React.useState('');
   // Keep popovers inside the dialog's focus boundary, outside the scrolling body.
   const [surface, setSurface] = React.useState<HTMLDivElement | null>(null);
@@ -106,7 +117,7 @@ function GallerySession(props: GalleryProps): JSXElement {
   };
 
   React.useEffect(() => {
-    if (initialPrompt && !initialOpened.current) {
+    if (initialPrompt && !busy && !initialOpened.current) {
       initialOpened.current = true;
       activate(initialPrompt);
     }
@@ -137,26 +148,49 @@ function GallerySession(props: GalleryProps): JSXElement {
         }
       }}
     >
-      <DialogSurface ref={setSurface} className={styles.surface} aria-busy={busy}>
-        <DialogBody className={styles.body}>
-          <DialogTitle>{labels.galleryTitle}</DialogTitle>
+      <DialogSurface
+        ref={setSurface}
+        className={mergeClasses(dialogStyles.surface, styles.surface)}
+        aria-busy={busy}
+      >
+        <DialogBody className={mergeClasses(dialogStyles.body, styles.body)}>
+          <DialogTitle className={dialogStyles.title} aria-label={labels.galleryTitle}>
+            <span className={dialogStyles.titleContent}>
+              <span className={dialogStyles.titleIcon} aria-hidden="true">
+                <Sparkle24Regular />
+              </span>
+              <span className={styles.titleCopy}>
+                <Text size={500} weight="semibold">
+                  {labels.galleryTitle}
+                </Text>
+                <Text size={200} weight="regular" className={styles.hint}>
+                  {labels.galleryDescription}
+                </Text>
+              </span>
+            </span>
+          </DialogTitle>
           <DialogContent className={styles.content}>
-            <Field label={labels.searchPrompts}>
-              <Input
-                contentBefore={<SearchRegular />}
-                value={search}
-                disabled={busy}
-                onChange={(_, data) => {
-                  clearTimer();
-                  setSearch(data.value);
-                  setPreview(undefined);
-                  setSelection(undefined);
-                  setEdits({});
-                  clearError();
-                  setContextError(undefined);
-                }}
-              />
-            </Field>
+            <div className={styles.toolbar}>
+              <Field label={labels.searchPrompts} className={styles.search}>
+                <Input
+                  contentBefore={<SearchRegular />}
+                  value={search}
+                  disabled={busy}
+                  onChange={(_, data) => {
+                    clearTimer();
+                    setSearch(data.value);
+                    setPreview(undefined);
+                    setSelection(undefined);
+                    setEdits({});
+                    clearError();
+                    setContextError(undefined);
+                  }}
+                />
+              </Field>
+              <Badge role="status" appearance="tint" color="brand" className={styles.count}>
+                {labels.promptCount(visiblePrompts.length)}
+              </Badge>
+            </div>
             <div
               id={previewId}
               className={styles.preview}
@@ -168,15 +202,24 @@ function GallerySession(props: GalleryProps): JSXElement {
                 : labels.previewHint}
             </div>
             {message && (
-              <div id={errorId} role="alert" className={styles.error}>
-                {message}
-              </div>
+              <PromptSubmissionNotice
+                id={errorId}
+                title={labels.promptErrorTitle}
+                message={message}
+                intent="error"
+              />
             )}
             <div className={styles.grid} aria-label={labels.availablePrompts}>
-              {visiblePrompts.length === 0 && <Text>{labels.noResults}</Text>}
-              {visiblePrompts.map((prompt) => {
+              {visiblePrompts.length === 0 && (
+                <div className={styles.empty}>
+                  <SearchRegular aria-hidden="true" />
+                  <Text>{labels.noResults}</Text>
+                </div>
+              )}
+              {visiblePrompts.map((prompt, index) => {
                 const parameterized = !!prompt.parameters?.length;
                 const selected = selection?.prompt.id === prompt.id;
+                const kindId = `${promptKindId}-${index}`;
                 const requiredCount = (prompt.parameters ?? []).filter(
                   (parameter) => parameter.required,
                 ).length;
@@ -186,7 +229,7 @@ function GallerySession(props: GalleryProps): JSXElement {
                     className={styles.cardButton}
                     disabled={busy}
                     aria-label={prompt.displayPrompt}
-                    aria-describedby={selected && message ? errorId : undefined}
+                    aria-describedby={selected && message ? `${kindId} ${errorId}` : kindId}
                     onFocus={() => {
                       clearTimer();
                       setPreview(prompt);
@@ -197,13 +240,36 @@ function GallerySession(props: GalleryProps): JSXElement {
                     }}
                     onClick={() => activate(prompt)}
                   >
-                    <ChatRegular aria-hidden />
-                    <Text className={styles.cardText}>{prompt.displayPrompt}</Text>
-                    <Text size={200}>
-                      {parameterized
-                        ? labels.parameterSummary(prompt.parameters?.length ?? 0, requiredCount)
-                        : labels.ready}
+                    <span className={styles.cardHeader}>
+                      <span className={styles.cardIcon} aria-hidden="true">
+                        {parameterized ? <Edit20Regular /> : <Sparkle24Regular />}
+                      </span>
+                      <Badge
+                        id={kindId}
+                        appearance="tint"
+                        color={parameterized ? 'informative' : 'brand'}
+                      >
+                        {parameterized ? labels.parametersDialog : labels.ready}
+                      </Badge>
+                    </span>
+                    <Text className={styles.cardText} weight="semibold">
+                      {prompt.shortPrompt || prompt.displayPrompt}
                     </Text>
+                    {prompt.shortPrompt && prompt.shortPrompt !== prompt.displayPrompt && (
+                      <Text className={styles.cardText}>{prompt.displayPrompt}</Text>
+                    )}
+                    <span className={styles.cardFooter}>
+                      {parameterized && (
+                        <Text size={200}>
+                          {labels.parameterSummary(prompt.parameters?.length ?? 0, requiredCount)}
+                        </Text>
+                      )}
+                      {parameterized ? (
+                        <ChevronRight20Regular className={styles.cardAction} aria-hidden="true" />
+                      ) : (
+                        <Send20Regular className={styles.cardAction} aria-hidden="true" />
+                      )}
+                    </span>
                   </Button>
                 );
                 return (
@@ -288,7 +354,7 @@ function GallerySession(props: GalleryProps): JSXElement {
               })}
             </div>
           </DialogContent>
-          <DialogActions>
+          <DialogActions className={dialogStyles.actions}>
             <Button disabled={busy} onClick={onDismiss}>
               {labels.close}
             </Button>

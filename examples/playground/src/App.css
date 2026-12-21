@@ -43,19 +43,22 @@ h3 { font-size: 16px; }
 .inspector p { font-size: 12px; color: #74778a; }
 pre { background: #f6f7fb; padding: 16px; border-radius: 7px; overflow: auto; max-height: 340px; font: 11px/1.65 Consolas, monospace; color: #4e526c; }
 .footnote { color: #9294a4; font-size: 10px; text-align: center; padding-top: 6px; }
-.assistant-panel { display: flex; flex-direction: column; min-height: 680px; }
-.assistant-panel .panel-heading { padding-bottom: 18px; }
+.assistant-panel { display: flex; flex-direction: column; min-width: 0; min-height: 680px; }
+.assistant-heading { padding-bottom: 18px; flex-wrap: wrap; }
+.assistant-heading-title, .setup-heading { display: flex; align-items: center; gap: 12px; }
+.assistant-mark { display: inline-grid; place-items: center; flex: 0 0 40px; height: 40px; border-radius: 12px; background: #4f46bc; color: #fff; }
+.assistant-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .sparkle { font-size: 28px; color: #7468ce; }
-.context-strip { display: flex; align-items: center; gap: 7px; background: #f6f5fd; color: #695eb3; border-top: 1px solid #eeedf8; border-bottom: 1px solid #eeedf8; font-size: 11px; padding: 11px 22px; }
-.context-strip > span:last-child { margin-left: auto; color: #888198; }
+.context-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; background: #f6f5fd; color: #695eb3; border-top: 1px solid #eeedf8; border-bottom: 1px solid #eeedf8; font-size: 12px; padding: 11px 22px; }
+.context-strip > span:last-child { margin-inline-start: auto; }
 .context-dot { width: 6px; height: 6px; border-radius: 50%; background: #8174da; }
 .conversation { flex: 1; padding: 22px; min-height: 300px; max-height: 570px; overflow-y: auto; }
-.assistant-empty { text-align: center; padding: 25px 0 15px; }
-.empty-sparkle { display: inline-grid; place-items: center; background: #f0eefb; color: #7866c7; border-radius: 16px; font-size: 34px; width: 62px; height: 62px; }
-.assistant-empty h3 { margin: 20px 0 10px; font-weight: 600; }
-.assistant-empty p { font-size: 12px; line-height: 1.8; color: #888a9b; max-width: 260px; margin: 0 auto; }
-.suggestions { display: flex; flex-direction: column; gap: 8px; margin-top: 24px; }
-.suggestions > button { text-align: left; justify-content: flex-start; font-size: 11px; font-weight: 400; color: #6e6a90; border-color: #e6e3f3; padding: 10px 12px; }
+.assistant-empty h3 { margin: 0 0 8px; font-weight: 600; }
+.assistant-empty p { font-size: 13px; line-height: 1.5; color: #696c7e; margin: 0; }
+.suggestions { display: grid; gap: 8px; margin-top: 16px; }
+.suggestions > button { text-align: start; justify-content: flex-start; white-space: normal; font-size: 12px; font-weight: 400; padding: 10px 12px; }
+.suggestions strong, .suggestions button span span { display: block; }
+.suggestions strong { margin-bottom: 3px; }
 .turn { margin-bottom: 18px; font-size: 12px; overflow-wrap: anywhere; }
 .question, .answer { padding: 14px; border-radius: 10px; margin-bottom: 12px; }
 .question { background: #f4f3fc; }
@@ -64,12 +67,17 @@ pre { background: #f6f7fb; padding: 16px; border-radius: 7px; overflow: auto; ma
 .turn p { white-space: pre-wrap; line-height: 1.75; margin: 8px 0 0; }
 .turn small, .parameters { color: #797589; font-size: 10px; }
 .turn small { display: block; margin-top: 9px; }
+.answer-markdown { overflow-x: auto; line-height: 1.65; }
+.answer-markdown pre { margin: 8px 0 0; }
+.answer-markdown blockquote { margin-inline: 0; padding-inline-start: 10px; border-inline-start: 2px solid #dddaf5; }
+.answer-markdown table { border-collapse: collapse; margin-block: 8px; }
+.answer-markdown :is(th, td) { border: 1px solid #e3e5ee; padding: 4px 8px; text-align: start; }
 .warning { color: #875d12; }
 .composer { padding: 20px; border-top: 1px solid #ededf4; background: #fdfdff; }
 .composer textarea { min-height: 80px; font-size: 12px; }
-.composer-footer { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-top: 12px; }
-.composer-footer > span { font-size: 9px; color: #9692a5; }
-.privacy-note { font-size: 9px; line-height: 1.6; color: #9390a0; margin-bottom: 0; }
+.composer-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center; margin-top: 12px; }
+.composer-footer > button { margin-inline-start: auto; }
+.privacy-note { font-size: 11px; line-height: 1.6; color: #696c7e; margin-bottom: 0; }
 .composer-error { font-size: 11px; overflow-wrap: anywhere; }
 @media (max-width: 1100px) {
   .lab-shell { padding: 24px; }
@@ -109,6 +117,12 @@ pre { background: #f6f7fb; padding: 16px; border-radius: 7px; overflow: auto; ma
 .walkthrough li.off { opacity: 0.55; }
 .tour-icon { display: inline-flex; font-size: 20px; color: #8a8fa3; }
 
+.setup-header { background: #f6f5fd; border-bottom: 1px solid #e3e5ee; }
+.setup-subtitle { margin: 8px 0 10px; color: #55586a; font-size: 13px; }
+.setup-footer { display: block; border-top: 1px solid #e3e5ee; }
+.setup-footer-actions, .setup-footer-actions > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.setup-footer-actions { justify-content: space-between; }
+.setup-footer .setup-outcome { margin-bottom: 8px; }
 .setup-section h3 { margin: 4px 0 8px; font-size: 18px; }
 .setup-section h4 { margin: 20px 0 8px; font-size: 13px; }
 .setup-lead { color: #55586a; font-size: 13px; line-height: 1.5; margin: 0 0 14px; }
@@ -121,7 +135,8 @@ pre { background: #f6f7fb; padding: 16px; border-radius: 7px; overflow: auto; ma
 .setup-note { background: #fffaf0; border: 1px solid #eaddbf; border-radius: 8px; padding: 10px 12px; font-size: 12px; }
 .connection-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: 12px; margin-bottom: 14px; }
 .preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-.feature { border-top: 1px solid #eef0f5; padding: 12px 0; }
+.feature { background: #fbfbfd; border: 1px solid #e3e5ee; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+.feature h4 { margin: 0 0 6px; }
 .feature p { margin: 2px 0 0 4px; font-size: 12px; color: #696c7e; line-height: 1.5; }
 .feature-options { margin: 10px 0 0 14px; padding-left: 14px; border-left: 2px solid #e3e5ee; display: grid; gap: 4px; }
 

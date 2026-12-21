@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Button, Field, Select, Switch } from '@fluentui/react-components';
-import { defaultFeatures, featurePresets, normalizeFeatures, summaryModeSchema } from '../../shared/features';
+import { featurePresets, normalizeFeatures, summaryModeSchema } from '../../shared/features';
 import type { Features } from '../../shared/features';
 
 const modeLabels: Record<Features['rowSummary']['mode'], string> = {
@@ -12,15 +12,14 @@ const modeLabels: Record<Features['rowSummary']['mode'], string> = {
 export function FeaturesPanel({ features, onChange }: { features: Features; onChange: (next: Features) => void }): React.ReactElement {
   const summary = features.rowSummary;
   const setSummary = (patch: Partial<Features['rowSummary']>): void => onChange({ ...features, rowSummary: { ...summary, ...patch } });
-  const toggle = <K extends 'promptSparks' | 'promptGallery' | 'assistant' | 'inspector'>(key: K) =>
+  const toggle = (key: 'promptSparks' | 'promptGallery' | 'inspector') =>
     (_: unknown, data: { checked: boolean }) => onChange({ ...features, [key]: data.checked });
 
   return (
     <section className="setup-section" aria-labelledby="features-title">
       <h3 id="features-title">Turn features on or off</h3>
       <p className="setup-lead">
-        Each capability is its own component, so your app uses only what it needs. Changes apply to the grid behind this
-        panel immediately and update the code in the Code tab.
+        Choose the capabilities you need. Save to apply your changes to the grid and update the Code tab.
       </p>
       <div className="preset-row" role="group" aria-label="Feature presets">
         {featurePresets.map((preset) => (
@@ -28,10 +27,10 @@ export function FeaturesPanel({ features, onChange }: { features: Features; onCh
             {preset.label}
           </Button>
         ))}
-        <Button size="small" appearance="subtle" onClick={() => onChange(defaultFeatures)}>Reset</Button>
       </div>
 
-      <div className="feature">
+      <section className="feature" aria-labelledby="summary-features">
+        <h4 id="summary-features">Row summary</h4>
         <Switch label="Row summaries" checked={summary.enabled} onChange={(_, data) => setSummary({ enabled: data.checked })} />
         <p>A Summary action on every row, with an AI paragraph and highlights. Based on Power Apps row summaries.</p>
         {summary.enabled && (
@@ -49,27 +48,27 @@ export function FeaturesPanel({ features, onChange }: { features: Features; onCh
             <Switch label="Cache summaries per row" checked={summary.cache} onChange={(_, data) => setSummary({ cache: data.checked })} />
           </div>
         )}
-      </div>
-      <div className="feature">
+      </section>
+      <section className="feature" aria-labelledby="assistant-features">
+        <h4 id="assistant-features">Conversation and prompts</h4>
+        <Switch label="Assistant panel" checked={features.assistant}
+          onChange={(_, data) => onChange(normalizeFeatures({ ...features, assistant: data.checked }))} />
+        <p>Free-form questions that know the current view. Prompt sparks answer here.</p>
         <Switch label="Prompt sparks" checked={features.promptSparks} disabled={!features.assistant} onChange={toggle('promptSparks')} />
         <p>A header menu of guided prompts that carry the grid's selection, filters, and sort order.
-          {!features.assistant && ' Needs the assistant panel (or your own handler) to show answers.'}</p>
+          {!features.assistant && ' Needs the assistant panel to show answers.'}</p>
         {features.promptSparks && (
           <div className="feature-options">
             <Switch label="Prompt gallery" checked={features.promptGallery} onChange={toggle('promptGallery')} />
             <p>A searchable library with parameter forms, opened from the sparks menu.</p>
           </div>
         )}
-      </div>
-      <div className="feature">
-        <Switch label="Assistant panel" checked={features.assistant}
-          onChange={(_, data) => onChange(normalizeFeatures({ ...features, assistant: data.checked }))} />
-        <p>Free-form questions that know the current view. Prompt sparks answer here.</p>
-      </div>
-      <div className="feature">
+      </section>
+      <section className="feature" aria-labelledby="inspector-features">
+        <h4 id="inspector-features">Transparency</h4>
         <Switch label="Context inspector" checked={features.inspector} onChange={toggle('inspector')} />
         <p>Shows exactly what leaves the browser: IDs, filters, sorting, and verified aggregates, never raw rows.</p>
-      </div>
+      </section>
     </section>
   );
 }

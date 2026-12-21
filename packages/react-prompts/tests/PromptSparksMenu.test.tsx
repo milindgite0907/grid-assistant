@@ -100,10 +100,22 @@ describe('PromptSparksMenu', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it('disables the trigger while externally busy', () => {
-    render(provider(<PromptSparksMenu prompts={prompts} disabled onSubmit={jest.fn()} />));
-    expect(screen.getByRole('button', { name: 'Prompts' }).hasAttribute('disabled')).toBe(true);
-  });
+  it.each(['button', 'link'] as const)(
+    'disables the %s trigger while externally busy',
+    (appearance) => {
+      render(
+        provider(
+          <PromptSparksMenu
+            prompts={prompts}
+            disabled
+            triggerAppearance={appearance}
+            onSubmit={jest.fn()}
+          />,
+        ),
+      );
+      expect(screen.getByRole('button', { name: 'Prompts' }).hasAttribute('disabled')).toBe(true);
+    },
+  );
 
   it('blocks duplicate async submissions and shows failures with retry available', async () => {
     const user = userEvent.setup();
@@ -123,8 +135,11 @@ describe('PromptSparksMenu', () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'Prompts' }).hasAttribute('disabled')).toBe(true);
     await act(async () => rejectSubmission(new Error('Assistant unavailable')));
-    expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Assistant unavailable');
+    expect((await screen.findByRole('alert')).textContent).toContain('Assistant unavailable');
     expect(screen.getByRole('button', { name: 'Prompts' }).hasAttribute('disabled')).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'Dismiss message' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Prompts' }));
   });
 });
 
@@ -139,10 +154,13 @@ describe('PromptGalleryModal', () => {
       onDismiss: jest.fn(),
     };
     const { rerender } = render(provider(<PromptGalleryModal {...props} open />));
+    expect(screen.getByText('2 prompts')).toBeTruthy();
     await user.type(screen.getByRole('textbox', { name: 'Search prompts' }), 'HIDDEN');
+    expect(screen.getByText('1 prompt')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Summarize {Customer}' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Describe the grid' })).toBeNull();
     await user.type(screen.getByRole('textbox', { name: 'Search prompts' }), ' missing');
+    expect(screen.getByText('0 prompts')).toBeTruthy();
     expect(screen.getByText('No prompts found matching your search.')).toBeTruthy();
     rerender(provider(<PromptGalleryModal {...props} open={false} />));
     rerender(provider(<PromptGalleryModal {...props} open />));
@@ -225,9 +243,9 @@ describe('PromptGalleryModal', () => {
       ),
     );
     await user.click(screen.getByRole('button', { name: 'Summarize {Customer}' }));
-    expect((await screen.findByText('Context unavailable')).getAttribute('role')).toBe('alert');
+    expect((await screen.findByRole('alert')).textContent).toContain('Context unavailable');
     await user.click(screen.getByRole('button', { name: 'Describe the grid' }));
-    expect((await screen.findByText('Context unavailable')).getAttribute('role')).toBe('alert');
+    expect((await screen.findByRole('alert')).textContent).toContain('Context unavailable');
     expect(onDismiss).not.toHaveBeenCalled();
   });
 
@@ -301,7 +319,7 @@ describe('PromptGalleryModal', () => {
       fireEvent.mouseEnter(card);
       act(() => jest.advanceTimersByTime(299));
       expect(screen.getByRole('status', { name: 'Prompt preview' }).textContent).toBe(
-        'Select/Hover a prompt to preview',
+        'Focus or hover over a prompt to preview it.',
       );
       act(() => jest.advanceTimersByTime(1));
       expect(screen.getByRole('status', { name: 'Prompt preview' }).textContent).toBe(
@@ -309,13 +327,13 @@ describe('PromptGalleryModal', () => {
       );
       fireEvent.mouseLeave(card);
       expect(screen.getByRole('status', { name: 'Prompt preview' }).textContent).toBe(
-        'Select/Hover a prompt to preview',
+        'Focus or hover over a prompt to preview it.',
       );
       fireEvent.mouseEnter(card);
       fireEvent.mouseLeave(card);
       act(() => jest.advanceTimersByTime(300));
       expect(screen.getByRole('status', { name: 'Prompt preview' }).textContent).toBe(
-        'Select/Hover a prompt to preview',
+        'Focus or hover over a prompt to preview it.',
       );
       fireEvent.mouseEnter(card);
       unmount();

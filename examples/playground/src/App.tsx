@@ -1,6 +1,6 @@
 import * as React from 'react';
 import {
-  Badge, Button, Field, FluentProvider, Input, Select, Spinner, Textarea,
+  Badge, Button, Field, FluentProvider, Input, Select, Spinner,
   createTableColumn, webLightTheme,
 } from '@fluentui/react-components';
 import type { TableColumnDefinition, TableRowId } from '@fluentui/react-components';
@@ -16,11 +16,13 @@ import {
   chatRequestSchema, chatResponseSchema, datasetListSchema, datasetResponseSchema,
   healthSchema, rowSummaryResponseSchema,
 } from '../shared/contracts';
-import type { ChatRequest, ChatResponse, DatasetMeta, DatasetResponse, GridColumn, GridFilters, GridRow, Health } from '../shared/contracts';
+import type { DatasetMeta, DatasetResponse, GridColumn, GridFilters, GridRow, Health } from '../shared/contracts';
 import { defaultFeatures, parseFeatures } from '../shared/features';
 import type { Features } from '../shared/features';
 import { filterRows, isNumeric } from '../shared/grid';
 import { api, postJson } from './api';
+import { AssistantPanel } from './AssistantPanel';
+import type { AssistantTurn } from './AssistantPanel';
 import { SetupDrawer } from './setup/SetupDrawer';
 import type { SetupTab } from './setup/SetupDrawer';
 import { Walkthrough } from './setup/Walkthrough';
@@ -34,9 +36,6 @@ const readFeatures = (): Features => {
     const raw = window.localStorage.getItem(FEATURES_KEY);
     return raw ? parseFeatures(JSON.parse(raw)) : defaultFeatures;
   } catch { return defaultFeatures; }
-};
-const writeFeatures = (features: Features): void => {
-  try { window.localStorage.setItem(FEATURES_KEY, JSON.stringify(features)); } catch { /* The preference is optional. */ }
 };
 const readPanelPreference = (): boolean => {
   try { return window.localStorage.getItem(PANEL_KEY) === 'true'; } catch { return false; }
@@ -101,13 +100,6 @@ function withFilter(filters: GridFilters, key: string, value: string): GridFilte
   return next;
 }
 
-type Turn = {
-  id: number;
-  request: ChatRequest;
-  response?: ChatResponse;
-  error?: string;
-};
-
 type SortState = NonNullable<DataGridProps['sortState']>;
 
 function Playground(): React.ReactElement {
@@ -123,7 +115,7 @@ function Playground(): React.ReactElement {
   const [sortState, setSortState] = React.useState<SortState>({ sortColumn: undefined, sortDirection: 'ascending' });
   const [assistantOpen, setAssistantOpen] = React.useState(readPanelPreference);
   const [question, setQuestion] = React.useState('');
-  const [turns, setTurns] = React.useState<Turn[]>([]);
+  const [turns, setTurns] = React.useState<AssistantTurn[]>([]);
   const [busy, setBusy] = React.useState(false);
   const [summaryRow, setSummaryRow] = React.useState<GridRow>();
   const [features, setFeaturesState] = React.useState<Features>(readFeatures);
@@ -131,11 +123,16 @@ function Playground(): React.ReactElement {
   const [setupTab, setSetupTab] = React.useState<SetupTab>('connection');
   const [tour, setTour] = React.useState<Record<string, boolean>>({});
   const markDone = React.useCallback((id: string) => setTour((current) => current[id] ? current : { ...current, [id]: true }), []);
-  const setFeatures = (next: Features): void => {
-    writeFeatures(next);
+  const setFeatures = (next: Features): string | undefined => {
     setFeaturesState(next);
     markDone('features');
     if (!next.rowSummary.enabled) setSummaryRow(undefined);
+    try {
+      window.localStorage.setItem(FEATURES_KEY, JSON.stringify(next));
+    } catch (error) {
+      console.warn('Unable to save playground features.', error);
+      return 'Changes applied for this session, but could not be saved in this browser.';
+    }
   };
   const summaryCache = React.useRef<RowSummaryCache>(new Map()).current;
   const [submissionError, setSubmissionError] = React.useState('');
@@ -438,52 +435,26 @@ function Playground(): React.ReactElement {
             <p className="footnote">{rows.length} fictional {plural} · Actual Fluent UI Contrib components · Backend-owned provider credentials</p>
           </section>
 
-          {showAssistant && (
-            <aside className="panel assistant-panel" aria-labelledby="assistant-title">
-              <div className="panel-heading">
-                <div><p className="eyebrow">CONTEXT-AWARE WORKSPACE</p><h2 id="assistant-title">Ask your grid</h2></div>
-                <Button appearance="subtle" size="small" onClick={toggleAssistant}>Hide</Button>
-              </div>
-              <div className="context-strip"><span className="context-dot" />{meta.name} context attached <span>{selectedItems.size} selected</span></div>
-              <div className="conversation" aria-live="polite" aria-busy={busy}>
-                {!turns.length && <div className="assistant-empty">
-                  <span className="empty-sparkle" aria-hidden="true">✦</span>
-                  <h3>Start with a little context</h3>
-                  <p>Select {plural} or adjust a filter, then choose a prompt spark or ask a question below.</p>
-                  <div className="suggestions">
-                    {[`Summarize the current ${meta.recordName} view.`, 'What needs attention in this view?'].map((text) =>
-                      <Button key={text} appearance="outline" onClick={() => setQuestion(text)}>{text}</Button>)}
-                  </div>
-                </div>}
-                {turns.map((turn) => <article className="turn" key={turn.id}>
-                  <div className="question"><span>YOU</span><p>{turn.request.text}</p>
-                    {Object.keys(turn.request.parameters).length > 0 && <p className="parameters">{Object.entries(turn.request.parameters).map(([name, value]) => `${name}: ${value}`).join(' · ')}</p>}
-                    <small>{turn.request.context.selectedRowCount ?? 0} selected · context captured at send time</small>
-                  </div>
-                  {turn.response && <div className="answer"><span>ASSISTANT · {turn.response.model}</span><p>{turn.response.answer}</p>
-                    {turn.response.warning && <p className="warning">{turn.response.warning}</p>}
-                  </div>}
-                  {turn.error && <div className="answer error"><span>REQUEST FAILED</span><p>{turn.error}</p></div>}
-                  {!turn.error && !turn.response && <Spinner size="small" label="Waiting for your AI provider" />}
-                </article>)}
-              </div>
-              <form className="composer" onSubmit={(event) => {
-                event.preventDefault();
-                void submit({ promptId: 'custom', text: question.trim(), parameters: {}, context: getContext() })
-                  .then(() => setQuestion('')).catch(() => { /* The submission error is displayed below and in the conversation. */ });
-              }}>
-                <Field label="Your question">
-                  <Textarea value={question} disabled={busy} onChange={(_, value) => setQuestion(value.value)} resize="vertical"
-                    placeholder={`What can you tell me about these ${plural}?`} maxLength={4000} />
-                </Field>
-                {submissionError && <p role="alert" className="composer-error">{submissionError}</p>}
-                <div className="composer-footer"><span>New context with every question</span>
-                  <Button type="submit" appearance="primary" disabled={!question.trim() || busy}>{busy ? 'Asking…' : 'Ask assistant'}</Button>
-                </div>
-                <p className="privacy-note">Sends the question, selected IDs, filters, sorting, and server-verified aggregates to your configured provider. No conversation history or raw rows.</p>
-              </form>
-            </aside>
-          )}
+          {showAssistant && <AssistantPanel
+            dataset={meta.name} recordName={meta.recordName} recordPlural={plural} selectedCount={selectedItems.size}
+            turns={turns} busy={busy} question={question} error={submissionError} onQuestionChange={setQuestion}
+            onAsk={() => {
+              void submit({ promptId: 'custom', text: question.trim(), parameters: {}, context: getContext() })
+                .then(() => setQuestion('')).catch(() => { /* submit reports the error in the conversation and composer. */ });
+            }}
+            onRetry={() => {
+              if (!latest?.error || submitting.current) return;
+              void submit(latest.request)
+                .then(() => {
+                  if (latest.request.promptId === 'custom') {
+                    setQuestion((draft) => draft.trim() === latest.request.text ? '' : draft);
+                  }
+                })
+                .catch(() => { /* submit reports the retry failure in the conversation and composer. */ });
+            }}
+            onClear={() => { setTurns([]); setSubmissionError(''); }}
+            onSettings={() => openSetup('features')} onHide={toggleAssistant}
+          />}
         </main>
       )}
       <RowSummaryDialog

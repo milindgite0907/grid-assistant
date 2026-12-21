@@ -9,6 +9,7 @@ async function chooseSummaryMode(page: Page, mode: string): Promise<void> {
   await page.getByRole('button', { name: 'Setup', exact: true }).click();
   await page.getByRole('tab', { name: 'Features' }).click();
   await page.getByLabel('How it opens').selectOption(mode);
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await page.getByRole('button', { name: 'Close setup' }).click();
 }
 
@@ -111,10 +112,10 @@ test('remains usable at a narrow viewport', async ({ page }) => {
   expect(width.content).toBeLessThanOrEqual(width.viewport);
 });
 
-test('renders a clearly labeled test-fixture answer and preserves its context snapshot', async ({ page }) => {
+test('retries with the original context, renders Markdown, and clears the conversation', async ({ page }) => {
   const fixture: ChatResponse = {
     id: 'test-fixture',
-    answer: 'Browser test fixture: the included selection contains one In progress ticket.',
+    answer: '**Browser test fixture:** one ticket.\n\n- In progress\n\n![Tracking pixel](https://example.test/track.png)\n\n[Unsafe link](javascript:alert%281%29)',
     model: 'test-fixture-not-a-live-provider',
     context: {
       gridId: 'tickets', dataset: 'Support tickets: fixture', recordPlural: 'tickets',
@@ -124,12 +125,18 @@ test('renders a clearly labeled test-fixture answer and preserves its context sn
       includedSelection: { rowCount: 1, measures: {}, counts: { status: { 'In progress': 1 } } },
     },
   };
+  let attempts = 0;
   await page.route('**/api/chat', async (route) => {
     const sent = route.request().postDataJSON();
     expect(sent.context.gridId).toBe('tickets');
     expect(sent.context.selectedRowIds).toEqual(['TCK-1001']);
     expect(sent.context.filters).toEqual({ search: 'Contoso', status: 'In progress' });
-    await route.fulfill({ json: fixture });
+    attempts += 1;
+    if (attempts === 1) {
+      await route.fulfill({ status: 503, json: { error: { code: 'AI_NOT_CONFIGURED', message: 'Fixture unavailable.' } } });
+    } else {
+      await route.fulfill({ json: fixture });
+    }
   });
   await page.goto('/');
   await openAssistant(page);
@@ -138,9 +145,16 @@ test('renders a clearly labeled test-fixture answer and preserves its context sn
   await page.getByRole('checkbox', { name: 'Select TCK-1001', exact: true }).check();
   await page.getByRole('textbox', { name: 'Your question', exact: true }).fill('Summarize my selection.');
   await page.getByRole('button', { name: 'Ask assistant', exact: true }).click();
-  await expect(page.getByText(fixture.answer, { exact: true })).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('Fixture unavailable.');
   await page.getByRole('button', { name: 'Reset filters', exact: true }).click();
   await page.getByRole('button', { name: 'Clear selection', exact: true }).click();
+  await page.getByRole('button', { name: 'Retry', exact: true }).click();
+  const conversation = page.getByRole('log', { name: 'Conversation' });
+  await expect(conversation.getByRole('listitem')).toHaveText('In progress');
+  await expect(conversation.getByText('Browser test fixture:', { exact: true })).toBeVisible();
+  await expect(conversation.getByRole('img')).toHaveCount(0);
+  await expect(conversation.getByRole('link', { name: 'Unsafe link' })).toHaveCount(0);
+  expect(attempts).toBe(2);
   await page.getByText('Context inspector', { exact: false }).click();
   const sent = JSON.parse(await page.getByTestId('last-request').innerText());
   expect(sent.context.filters.status).toBe('In progress');
@@ -148,6 +162,10 @@ test('renders a clearly labeled test-fixture answer and preserves its context sn
   const current = JSON.parse(await page.getByTestId('current-context').innerText());
   expect(current.selectedRowCount).toBe(0);
   expect(current.filters).toEqual({});
+  await page.getByRole('button', { name: 'Clear conversation', exact: true }).click();
+  await expect(conversation.getByText('Start with your grid')).toBeVisible();
+  await expect(page.getByTestId('last-request')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeDisabled();
 });
 
 test('submitting a prompt spark opens the assistant panel to show the answer', async ({ page }) => {
@@ -216,7 +234,7 @@ test('opens a row summary from the grid, then refreshes and reports provider err
   await expect(dialog.getByTestId('row-summary')).toBeVisible();
   await dialog.getByRole('button', { name: 'Good summary' }).click();
   await expect(dialog.getByRole('button', { name: 'Good summary' })).toHaveAttribute('aria-pressed', 'true');
-  await dialog.getByRole('button', { name: 'Close' }).click();
+  await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
   await expect(dialog).not.toBeVisible();
   await expect(page.getByText('0 selected across all filters')).toBeVisible();
 });
@@ -311,16 +329,30 @@ test('setup: a rejected connection explains itself and keeps the form usable', a
   await expect(page.getByText('Provider setup needed')).toBeVisible();
 });
 
-test('features: switching capabilities off removes them from the grid and the generated code', async ({ page }) => {
+test('features: cancel keeps applied settings and save updates the grid, code, and stored preferences', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Search', { exact: true }).fill('TCK-1001');
   await expect(page.getByRole('button', { name: 'Summary for TCK-1001', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Prompt sparks' })).toBeVisible();
-  await page.getByRole('button', { name: 'Setup', exact: true }).click();
+  await openAssistant(page);
+  await page.getByRole('button', { name: 'Assistant settings', exact: true }).click();
   const drawer = page.getByRole('dialog', { name: 'Setup' });
-  await drawer.getByRole('tab', { name: 'Features' }).click();
+  const featuresTab = drawer.getByRole('tab', { name: 'Features' });
+  await expect(featuresTab).toHaveAttribute('aria-selected', 'true');
+  const save = drawer.getByRole('button', { name: 'Save changes', exact: true });
 
   await drawer.getByLabel('Row summaries').uncheck();
+  await expect(page.getByRole('button', { name: 'Summary for TCK-1001', exact: true })).toBeVisible();
+  await drawer.getByRole('tab', { name: 'Code' }).click();
+  await expect(drawer.getByTestId('component-snippet')).toContainText('RowSummary');
+  await featuresTab.click();
+  await expect(drawer.getByLabel('Row summaries')).not.toBeChecked();
+  await drawer.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(drawer.getByLabel('Row summaries')).toBeChecked();
+  await expect(save).toBeDisabled();
+
+  await drawer.getByLabel('Row summaries').uncheck();
+  await save.click();
   await expect(page.getByRole('button', { name: 'Summary for TCK-1001', exact: true })).toHaveCount(0);
   await drawer.getByRole('tab', { name: 'Code' }).click();
   await expect(drawer.getByTestId('component-snippet')).not.toContainText('RowSummary');
@@ -328,10 +360,11 @@ test('features: switching capabilities off removes them from the grid and the ge
 
   await drawer.getByRole('tab', { name: 'Features' }).click();
   await drawer.getByLabel('Assistant panel').uncheck();
-  await expect(page.getByRole('button', { name: 'Prompt sparks' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Assistant', exact: true })).toHaveCount(0);
   await expect(drawer.getByLabel('Prompt sparks')).toBeDisabled();
   await drawer.getByLabel('Context inspector').uncheck();
+  await save.click();
+  await expect(page.getByRole('button', { name: 'Prompt sparks' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Assistant', exact: true })).toHaveCount(0);
   await expect(page.getByText('IDs + summaries, never raw rows')).toHaveCount(0);
   await drawer.getByRole('tab', { name: 'Code' }).click();
   await expect(drawer.getByTestId('component-snippet')).toContainText('Every feature is off');
@@ -342,6 +375,7 @@ test('features: switching capabilities off removes them from the grid and the ge
   await page.getByRole('button', { name: 'Setup', exact: true }).click();
   await page.getByRole('tab', { name: 'Features' }).click();
   await page.getByRole('button', { name: 'Row summaries only' }).click();
+  await save.click();
   await expect(page.getByRole('button', { name: /^Summary for / }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Prompt sparks' })).toHaveCount(0);
 });

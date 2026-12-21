@@ -34,6 +34,10 @@ export type PromptLabels = {
   sendFailed: string;
   /** Shown when `getContext` throws without an error message. */
   contextFailed: string;
+  galleryDescription?: string;
+  promptCount?: (count: number) => string;
+  promptErrorTitle?: string;
+  dismissError?: string;
 };
 
 export const defaultRowSummaryLabels: RowSummaryLabels = {
@@ -50,12 +54,12 @@ export const defaultRowSummaryLabels: RowSummaryLabels = {
   summaryFor: (title) => `Summary: ${title}`,
 };
 
-export const defaultPromptLabels: PromptLabels = {
+export const defaultPromptLabels: Required<PromptLabels> = {
   galleryMenuItem: 'Prompt Gallery...',
   galleryTitle: 'Prompt Gallery',
   searchPrompts: 'Search prompts',
   promptPreview: 'Prompt preview',
-  previewHint: 'Select/Hover a prompt to preview',
+  previewHint: 'Focus or hover over a prompt to preview it.',
   availablePrompts: 'Available prompts',
   noResults: 'No prompts found matching your search.',
   parameterSummary: (parameters, required) => `${parameters} parameter(s), ${required} required`,
@@ -65,6 +69,10 @@ export const defaultPromptLabels: PromptLabels = {
   close: 'Close',
   sendFailed: 'Unable to send prompt.',
   contextFailed: 'Unable to read prompt context.',
+  galleryDescription: 'Choose a starting point or fill in the prompt parameters.',
+  promptCount: (count) => `${count} ${count === 1 ? 'prompt' : 'prompts'}`,
+  promptErrorTitle: 'Prompt needs attention',
+  dismissError: 'Dismiss message',
 };
 
 /** Overrides win, but an `undefined` entry keeps the default, so a partial translation table is safe. */
