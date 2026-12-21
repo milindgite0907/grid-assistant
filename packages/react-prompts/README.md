@@ -159,6 +159,10 @@ Collect a prompt, parameter values, and explicitly supplied context, then call y
 application. They do not call an AI service, fetch grid data, or depend on a chat
 implementation.
 
+The gallery shows the number of matching prompts and distinguishes ready-to-use prompts from
+those with parameter fields. For example, override `galleryDescription` or `promptCount` through
+`labels` to localize the new copy.
+
 ```tsx
 import { PromptSparksMenu } from '@fluentui-contrib/react-prompts';
 import type { PromptDefinition } from '@fluentui-contrib/react-prompts';
@@ -203,6 +207,10 @@ Compose `PromptSparksMenu` in a `Toolbar` above a Fluent `DataGrid` or
 `@fluentui-contrib/react-data-grid-react-window` grid. No new grid props or imports
 inside the grid implementation are needed. See the [grid story](./stories/Grid.stories.tsx)
 for controlled selection, filters, sorting, and computed summaries.
+
+Use `triggerAppearance="link"` for a link-style trigger that still behaves as a button.
+Submission errors appear in a dismissible notice, and dismissal returns focus to the trigger
+when it is enabled.
 
 `getContext()` is synchronous and is called when opening a parameter form and
 again when submitting. Return current application state, not a context object

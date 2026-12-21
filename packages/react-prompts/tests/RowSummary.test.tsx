@@ -180,7 +180,7 @@ describe('RowSummaryHoverCard', () => {
 });
 
 describe('RowSummaryDialog', () => {
-  it('loads only while open, and closes through the translated button', async () => {
+  it('loads only while open and offers translated header and footer close controls', async () => {
     const user = userEvent.setup();
     const loadSummary = jest.fn().mockResolvedValue(summary);
     const onDismiss = jest.fn();
@@ -209,7 +209,9 @@ describe('RowSummaryDialog', () => {
     );
     expect(await screen.findByText('Order 100 is open.')).toBeTruthy();
     expect(loadSummary).toHaveBeenCalledTimes(1);
-    await user.click(screen.getByRole('button', { name: 'Fermer' }));
-    expect(onDismiss).toHaveBeenCalled();
+    const [headerClose, footerClose] = screen.getAllByRole('button', { name: 'Fermer' });
+    await user.click(headerClose);
+    await user.click(footerClose);
+    expect(onDismiss).toHaveBeenCalledTimes(2);
   });
 });

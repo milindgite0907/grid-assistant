@@ -37,6 +37,8 @@ const french = {
   send: 'Envoyer',
   close: 'Fermer',
   sendFailed: 'Envoi impossible.',
+  promptCount: (count: number) => `${count} résultat(s)`,
+  promptErrorTitle: 'Vérifiez votre prompt',
 };
 
 function provider(children: React.ReactNode) {
@@ -59,6 +61,7 @@ describe('prompt labels', () => {
     expect(screen.getByLabelText('Aperçu du prompt').textContent).toBe('Sélectionnez un prompt');
     expect(screen.getByLabelText('Prompts disponibles')).toBeTruthy();
     expect(screen.getByText('Prêt à l’emploi')).toBeTruthy();
+    expect(screen.getByText('2 résultat(s)')).toBeTruthy();
     expect(screen.getByText('1 paramètre(s), 1 requis')).toBeTruthy();
     await user.type(screen.getByRole('textbox', { name: 'Rechercher des prompts' }), 'zzz');
     expect(screen.getByText('Aucun prompt trouvé.')).toBeTruthy();
@@ -81,17 +84,19 @@ describe('prompt labels', () => {
         <PromptSparksMenu
           prompts={prompts}
           onSubmit={onSubmit}
-          labels={{ sendFailed: french.sendFailed }}
+          labels={{ sendFailed: french.sendFailed, promptErrorTitle: french.promptErrorTitle }}
         />,
       ),
     );
     await user.click(screen.getByRole('button', { name: 'Prompts' }));
     await user.click(screen.getByRole('menuitem', { name: 'Count rows' }));
-    expect((await screen.findByRole('alert')).textContent).toBe('Envoi impossible.');
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain(french.promptErrorTitle);
+    expect(alert.textContent).toContain('Envoi impossible.');
     await user.click(screen.getByRole('button', { name: 'Prompts' }));
     await user.click(screen.getByRole('menuitem', { name: 'Count rows' }));
     await waitFor(() =>
-      expect(screen.getByRole('alert').textContent).toBe('Assistant unavailable'),
+      expect(screen.getByRole('alert').textContent).toContain('Assistant unavailable'),
     );
   });
 

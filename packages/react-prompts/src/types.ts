@@ -65,6 +65,8 @@ export type PromptSubmissionOptions = {
 export type PromptSparksMenuProps = PromptSubmissionOptions & {
   prompts: readonly PromptDefinition[];
   label?: string;
+  /** Visual style of the menu trigger. Both appearances behave as buttons. Default button. */
+  triggerAppearance?: 'button' | 'link';
 };
 
 export type PromptGalleryModalProps = PromptSubmissionOptions & {

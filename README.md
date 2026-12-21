@@ -25,8 +25,8 @@ copy it, refresh it, or rate it, like the
   browser.
 - **Use only what you need.** Row summaries, prompt sparks, the gallery, the
   assistant panel, and the context inspector are independent components. Switch
-  any of them on or off, and the example shows the exact React code for your
-  choices.
+  any of them on or off, save your choices, and the playground shows the matching
+  React code.
 - **You own the AI call.** The components never call an AI service or read your
   data. They take your selection, filters, and sorting and hand them to your code.
 
@@ -100,12 +100,12 @@ Open **Setup** in the page header. No code changes and no restart:
 | Tab | What it does |
 |---|---|
 | **Connection** | Pick OpenAI, Azure AI Foundry, GitHub Models, a local model, a Copilot or custom gateway, or the offline demo. Enter the endpoint, model, and key, then **Test and connect**. The backend makes a real call first, so a wrong key is caught before it replaces a working connection. |
-| **Features** | Turn each capability and its options on or off (row summary display, buttons, highlights, caching, sparks, gallery, assistant, inspector). The grid updates immediately and your choice is remembered. |
-| **Code** | The React code for exactly the features that are on, ready to copy. |
+| **Features** | Configure row summaries, sparks, the gallery, the assistant, and the inspector. **Save changes** applies and remembers your choices; **Cancel** discards your edits, and **Reset defaults** stages defaults for review. |
+| **Code** | The React code for the saved feature settings, ready to copy. |
 | **JSON** | For any row: the request, the JSON prompt the server builds from that row's context, and the model's JSON response. |
 
-![Setup tab for connecting a model](docs/setup-connection.png)
-![Setup tab for switching features](docs/setup-features.png)
+![Connection tab with the local demo responder and runtime connections disabled](docs/setup-connection.png)
+![Features tab with staged edits and Save changes controls](docs/setup-features.png)
 
 A key entered in Setup is held in the backend's memory only. It is never written
 to disk, never sent back to the browser, and is gone when the backend restarts.
@@ -116,6 +116,22 @@ Prefer a file? Copy `examples/playground/.env.example` to
 [playground guide](examples/playground/README.md) has the provider table (OpenAI, Azure
 AI Foundry, GitHub Models, local models, custom gateways), the JSON contract, and the
 privacy notes. Never commit `.env`.
+
+### Try the assistant and prompt components
+
+- Open **Assistant** for starter questions and Markdown replies. **Retry** resends
+  the last failed question with its original grid context, while new questions use
+  the current view. **Clear conversation** also clears its last-request details
+  from the context inspector.
+- Open **Prompt sparks → Prompt Gallery…** to search prompts, see the result
+  count, and distinguish ready-to-use prompts from those that need parameters.
+- For the row-summary dialog, choose **Popup** under **Setup → Features**, save,
+  then select a row's **Summary** button. Long summaries scroll while the close
+  and action buttons stay visible.
+
+The [package guide](packages/react-prompts/README.md) shows how to reuse the
+prompt and row-summary components, including the optional link-style Sparks
+trigger. The assistant and Setup UI are part of the playground, not the package.
 
 ## How a row summary works
 

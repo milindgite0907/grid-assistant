@@ -24,6 +24,10 @@ Early, unpublished work. Nothing here has been released to npm.
 
 ### Changed
 
+- The Prompt Gallery has redesigned cards, a live result count, and inline submission notices.
+- Prompt Sparks has an optional link-style trigger and a dismissible submission notice.
+- Row Summary dialogs keep their action buttons visible as long summaries scroll and include
+  a header close button.
 - **Breaking:** the build is now ES2022 ESM only. It ships an `exports` map and `"sideEffects": false`
   so bundlers can tree-shake it. CommonJS `require` is no longer supported.
 - A `loadSummary` rejection whose `Error` has an empty message now shows the default failure text
